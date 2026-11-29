@@ -37,3 +37,27 @@ pairing-run.log
 
 # Sisa penunjuk worktree dari lingkungan lain, bukan bagian repo ini
 .git.bak
+
+# Backup file (hasil edit plugin/lib, bukan bagian repo)
+*.bak
+*.bak.*
+
+# Data runtime bot (dibuat saat bot jalan, bukan bagian repo)
+data/
+database/
+logs/
+temp/
+.harness/
+assets/cache/
+
+# File latih OCR (tidak dipakai plugin manapun)
+*.traineddata
+
+# File uji/scratch lokal
+kerang-check.js
+smoke-compat2.js
+wabot-*.js
+
+# Semua file log
+*.log
+*.bak-*
