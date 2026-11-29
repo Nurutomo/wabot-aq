@@ -10,6 +10,7 @@ node_modules
 # Databases
 database.json
 *_database.json
+database/plugin-errors.db*
 
 tmp
 

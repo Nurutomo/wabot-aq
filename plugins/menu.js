@@ -1,6 +1,7 @@
 let fs = require('fs')
 let path = require('path')
 let levelling = require('../lib/levelling')
+let theme = require('../lib/theme')
 let tags = {
   'main': 'Main',
   'game': 'Game',
@@ -46,8 +47,9 @@ function canonicalTag(tag) {
 }
 const defaultMenu = {
   before: `
-╭─「 %me 」
+╭─「 🥀 %me 👁️ 」
 │ Hai, %name!
+│ 🩸 Higanbana mekar di kegelapan
 │
 │ Tersisa *%limit Limit*
 │ Role *%role*
@@ -64,12 +66,14 @@ const defaultMenu = {
 │ %github
 ╰────
 %readmore`.trimStart(),
-  header: '╭─「 %category 」',
-  body: '│ • %cmd %islimit %isPremium',
+  header: '╭─「 🥀 %category 」',
+  body: '│  ◦ %cmd %islimit %isPremium',
   footer: '╰────\n',
   after: `
 *%npmname@^%version*
 ${'```%npmdesc```'}
+
+🥀 *wabot-aq*
 `,
 }
 
@@ -113,29 +117,34 @@ function renderCommandLines(menus, body) {
 // Tampilan indeks: sapaan + info bot + DAFTAR MENU (`.menu` tanpa argumen).
 // Tiap kategori menampilkan jumlah command-nya, supaya daftar ini jelas
 // dibangun dari data bot yang sedang jalan (bukan teks statis).
+// Tema higanbana: header bunga + mata ghoul, seksi berpenanda, brand footer.
 function renderIndex({ name, uptime, date, time, prefix, categories, total }) {
-  const lines = categories.map(({ tag, count }) => `│  ◦ .menu ${tag} (${count})`)
+  const lines = categories.map(({ tag, count }) => theme.bullet(`.menu ${tag} (${count})`))
   return [
-    `Hi @${name}`,
-    `I am an automated system (WhatsApp Bot) that can help to do something, search and get data / information only through WhatsApp.`,
-    ``,
-    `◦ *Library:* Baileys`,
-    `◦ *Function:* Assistant`,
-    ``,
-    `┌  ◦ Uptime : ${uptime}`,
-    `│  ◦ Tanggal : ${date}`,
-    `│  ◦ Waktu : ${time}`,
-    `└  ◦ Prefix Used : *[ ${prefix} ]*`,
-    ``,
-    `┌  ◦ *DAFTAR MENU*`,
-    `│  ◦ .menu all (${total})`,
+    theme.header('👁️ MENU'),
+    theme.line(`Hi @${name}`),
+    theme.line(`I am an automated system (WhatsApp Bot) that can help to do something, search and get data / information only through WhatsApp.`),
+    theme.line(''),
+    theme.line(`◦ *Library:* Baileys`),
+    theme.line(`◦ *Function:* Assistant`),
+    theme.line(''),
+    theme.section('STATUS'),
+    theme.line(`◦ Uptime : ${uptime}`),
+    theme.line(`◦ Tanggal : ${date}`),
+    theme.line(`◦ Waktu : ${time}`),
+    theme.line(`◦ Prefix Used : *[ ${prefix} ]*`),
+    theme.line(''),
+    theme.section('DAFTAR MENU'),
+    theme.bullet(`.menu all (${total})`),
     ...lines,
-    `└  `,
+    theme.line(''),
+    theme.line(`Total: ${total} command • ${categories.length} kategori`),
+    theme.line(''),
+    theme.line(`*Note:* Ketik .menu <category> untuk melihat menu spesifik`),
+    theme.line(`Contoh: .menu tools`),
+    theme.footer(),
     ``,
-    `Total: ${total} command • ${categories.length} kategori`,
-    ``,
-    `*Note:* Ketik .menu <category> untuk melihat menu spesifik`,
-    `Contoh: .menu tools`
+    theme.brandFooter(),
   ].join('\n')
 }
 
@@ -149,7 +158,8 @@ function renderCategory(tag, label, help, header, body, footer) {
     renderCommandLines(menus, body),
     footer.trimEnd(),
     ``,
-    `Ketik .menu untuk daftar kategori`
+    `Ketik .menu untuk daftar kategori`,
+    theme.brandFooter(),
   ].join('\n')
 }
 
@@ -254,7 +264,7 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
       // tetap sampai ke kategori gabungannya).
       const found = categories.find(c => c.tag === canonicalTag(q))
       if (!found) {
-        text = `Kategori '${q}' tidak ditemukan.\n\n` + renderIndex(indexOpts)
+        text = theme.error(`Kategori '${q}' tidak ditemukan.`) + '\n\n' + renderIndex(indexOpts)
       } else {
         text = renderCategory(found.tag, tags[found.tag] || found.tag, help, header, body, footer)
       }
@@ -277,9 +287,28 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
       readmore: readMore
     }
     text = text.replace(new RegExp(`%(${Object.keys(replace).sort((a, b) => b.length - a.length).join`|`})`, 'g'), (_, name) => '' + replace[name])
-    conn.reply(m.chat, text.trim(), m)
+    // Banner gambar (hanya indeks `.menu` tanpa argumen, dan hanya kalau
+    // tidak ada override `conn.menu` string): kirim kaneki-shibo.jpg dengan
+    // caption berisi indeks LENGKAP, supaya tidak ada info hilang kalau
+    // gambar gagal. Gagal apa pun (file hilang, sendMessage tidak ada /
+    // throw) -> jatuh ke reply teks biasa.
+    const isIndex = !q
+    let sentAsImage = false
+    if (isIndex && typeof conn.menu !== 'string' && typeof conn.sendMessage === 'function') {
+      try {
+        const bannerPath = path.join(__dirname, '../assets/readme/kaneki-shibo.jpg')
+        if (fs.existsSync(bannerPath)) {
+          const img = fs.readFileSync(bannerPath)
+          if (img && img.length) {
+            await conn.sendMessage(m.chat, { image: img, caption: text.trim() }, { quoted: m })
+            sentAsImage = true
+          }
+        }
+      } catch (_) { /* fallback ke reply teks di bawah */ }
+    }
+    if (!sentAsImage) conn.reply(m.chat, text.trim(), m)
   } catch (e) {
-    conn.reply(m.chat, 'Maaf, menu sedang error', m)
+    conn.reply(m.chat, theme.error('Maaf, menu sedang error'), m)
     throw e
   }
 }

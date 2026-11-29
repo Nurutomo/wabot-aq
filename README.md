@@ -7,6 +7,157 @@ Simple WhatsApp Bot — **fork Azaelve**, versi `2.7.0` (Baileys 7)
 > Fork ini melanjutkan [Nurutomo/wabot-aq](https://github.com/Nurutomo/wabot-aq) yang sudah tidak dirawat sejak 27 Juni 2021.
 > Semua kredit untuk kode asli tetap milik penulisnya — lihat bagian [Credit](#credit).
 
+<p align="center">
+  <img src="assets/readme/kaneki-shibo.jpg" alt="Shibo — maskot bot" width="480">
+</p>
+
+
+Bot WhatsApp yang gampang dipakai, bahkan untuk yang baru pertama kali.
+Sekali jalan, bot langsung kirim **laporan startup** ke nomor owner lewat
+WhatsApp — jadi kamu langsung tahu bot sudah nyala dan kondisinya sehat.
+
+---
+
+## 🚀 1. Install
+
+Ikuti langkah ini satu per satu, dari awal sampai selesai:
+
+1. **Download kodenya:**
+   ```bash
+   git clone <url-repo-kamu>
+   cd wabot-aq
+   ```
+2. **Install yang dibutuhkan:**
+   ```bash
+   npm install
+   ```
+3. **Jalankan botnya:**
+   ```bash
+   npm start
+   ```
+   Sama saja dengan `node index.js`.
+
+> ✅ Selesai! Kalau ini pertama kali jalan, bot langsung masuk ke **wizard
+> setup** di bawah. Kalau bot sudah pernah di-setup, bot langsung nyala.
+
+---
+
+## 🌺 2. Pertama kali jalan — wizard setup
+
+<p align="center">
+  <img src="assets/readme/higanbana-silhouette.jpg" alt="Higanbana — awal yang baru" width="320">
+</p>
+
+Saat pertama kali dijalankan, bot bertanya lewat terminal, langkah demi
+langkah. Jawab saja satu per satu:
+
+1. **Nomor owner** — nomor WhatsApp kamu (pemilik bot). Contoh: `6281234567890`.
+   Pesan laporan startup akan dikirim ke nomor ini.
+2. **Nomor bot** — nomor WhatsApp yang dipakai bot (bisa nomor lain).
+3. **Cara masuk** — pilih salah satu:
+   - **Pairing** — bot kasih kode, kamu ketik kodenya di
+     WhatsApp > Perangkat tertaut > Tautkan dengan nomor telepon.
+   - **QR** — bot tampilkan kode QR, kamu scan pakai WhatsApp.
+4. **Selesai** — bot menyimpan nomor-nomor itu ke `config.js`, lalu
+   menghubungkan WhatsApp. Setelah terhubung, bot kirim **laporan startup**
+   ke nomor owner.
+
+> 🔒 Nomor yang kamu ketik adalah nomormu sendiri. Nomor itu hanya tersimpan
+> di `config.js` di servermu — **jangan** commit `config.js` ke repo publik.
+
+---
+
+## 🔄 3. Ganti nomor
+
+Sudah ter-setup tapi mau ganti nomor owner atau nomor bot?
+
+1. **Jalankan dengan flag `--setup`:**
+   ```bash
+   node index.js --setup
+   ```
+2. **Atau, saat bot start di terminal**, pilih menu **ganti nomor**,
+   lalu isi nomor yang baru seperti wizard di atas.
+
+> ⚠️ Kalau **nomor bot diganti**, bot akan bertanya:
+> `Ketik YA untuk hapus sesi lama`
+> Ketik `YA` hanya kalau kamu yakin — sesi lama (folder `wa-auth/`) akan
+> dihapus, karena sesi itu hanya cocok untuk nomor lama. Kalau tidak
+> dihapus, bot bisa gagal terhubung sebagai nomor baru.
+
+---
+
+## 🩺 4. Pre-flight check (pemeriksaan awal)
+
+Sebelum bot nyala, bot memeriksa dulu semuanya sendiri:
+
+1. File penting ada atau tidak.
+2. Plugin (fitur bot) bisa dimuat atau tidak.
+3. Modul dan koneksi yang dibutuhkan siap atau tidak.
+
+- Kalau ada **masalah berat**, bot **tidak jadi nyala** dan menampilkan
+  apa yang harus diperbaiki. Perbaiki dulu, lalu jalankan lagi.
+- Kalau hanya **peringatan kecil**, bot tetap nyala dan masalahnya
+  ditulis di laporan startup.
+
+Selama pemeriksaan ini (dan tahap-tahap start berikutnya), di terminal
+yang interaktif tampil **progress bar** — contoh:
+`[██████░░░░] 3/5 API lokal`. Saat pemeriksaan awal, bar menunjukkan
+hitungan unit yang sudah dicek (mis. `Pre-flight 12/2300`). Bar ini hanya
+hiasan yang jujur: bar maju hanya kalau satu tahap benar-benar selesai,
+tanpa timer. Kalau bot jalan sebagai service (systemd), bar tidak tampil
+— cukup satu baris log per tahap, supaya log tetap rapi.
+
+---
+
+## 📱 5. Laporan startup (pesan WhatsApp ke owner)
+
+<p align="center">
+  <img src="assets/readme/kaneki-flowers.jpg" alt="Bot sudah online" width="560">
+</p>
+
+Setiap kali bot berhasil terhubung, owner menerima **satu pesan WhatsApp**
+berisi ringkasan kondisi bot:
+
+- ✅ **Plugin (fitur bot)** — ringkasan dulu di atas
+  (`✅ 120 jalan • 🔧 2 perlu perbaikan • ⚠️ 3 perlu maintenance`),
+  baru daftar singkat di bawahnya.
+- 🌐 **Layanan luar (API) yang mati** — kalau tidak ada, tertulis
+  `Tidak ada`.
+- 🧠 **Memori (RAM)** — berapa yang terpakai dari totalnya.
+- 💾 **Penyimpanan** — berapa yang terpakai dari totalnya.
+- ⚙️ **Otak komputer (CPU)** — model, jumlah inti, dan beban.
+- 🌍 **Lokasi server** dan 🕐 **zona waktu**.
+- 📱 **Yang bisa kamu ketik** — contoh: ketik `.menu` untuk melihat
+  semua perintah, `.menu all` untuk daftar lengkap.
+
+> 💡 Pesan ini **teks saja** (tanpa gambar), supaya selalu terkirim dengan
+> cepat dan tidak gagal. Pesan ini juga **tidak berisi nomor telepon,
+> JID, atau alamat IP** — hanya ringkasan kondisi bot.
+
+---
+
+## 🔒 6. Privasi — baca dulu
+
+- Nomor owner dan nomor bot yang kamu isi adalah **nomormu sendiri**.
+- `config.js` berisi nomormu — **jangan** di-commit ke repo publik.
+  Repo hanya berisi template (`config.js` contoh dengan nomor placeholder).
+- Laporan startup tidak pernah menulis nomor, JID, atau IP di isi pesan.
+- Jangan pernah menempel API key atau password di README, di chat, atau
+  di file yang di-commit.
+
+---
+
+## ❓ 7. Kalau ada masalah
+
+1. **Bot tidak nyala dan ada tulisan `[preflight] GAGAL`** — baca daftar
+   masalahnya di terminal, perbaiki, lalu jalankan lagi.
+2. **Bot nyala tapi laporan startup tidak sampai** — cek nomor owner di
+   `config.js`, lalu restart bot. Bot tetap jalan walau laporan gagal
+   terkirim.
+3. **Mau ganti nomor** — lihat bagian 3 di atas.
+
+---
+
 ## Saluran & Grup
 
 Ikuti info update bot di saluran WhatsApp, dan gabung grup untuk diskusi:
@@ -210,7 +361,7 @@ Tes: `npm test` menjalankan pemeriksaan sintaks seluruh berkas lalu `node --test
 ### Menjalankan dengan kode pairing
 
 ```bash
-node . --pairing 6285178964685
+node . --pairing 628xxxxxxxxxx
 ```
 
 Alur login yang sudah diuji (Node v26.13.1, Baileys 7.0.0-rc14):
@@ -219,7 +370,7 @@ Alur login yang sudah diuji (Node v26.13.1, Baileys 7.0.0-rc14):
 
    ```
    ==================================================
-     KODE PAIRING WHATSAPP untuk +6285178964685
+     KODE PAIRING WHATSAPP untuk +628xxxxxxxxxx
      QV5BFVY3
      Masukkan di WhatsApp > Perangkat tertaut >
      Tautkan dengan nomor telepon.
@@ -231,7 +382,7 @@ Alur login yang sudah diuji (Node v26.13.1, Baileys 7.0.0-rc14):
 
    ```
    [wa] handler terpasang (chat-update, message-delete, participants, call)
-   [wa] terhubung sebagai 6285178964685@s.whatsapp.net
+   [wa] terhubung sebagai 628xxxxxxxxxx@s.whatsapp.net
    ```
 
 4. Kredensial tersimpan di `wa-auth/` (`registered: true`), jadi login berikutnya cukup `node .` tanpa `--pairing` dan tanpa QR.
@@ -273,5 +424,96 @@ Menambah endpoint: buat modul di `lib/api/routes/` yang mengekspor `{ name, path
 - **Dependensi:** `@adiwajshing/baileys` 3.5.3 diganti `baileys` 7.x (lihat bagian migrasi di atas), `xmldom` diganti `@xmldom/xmldom`, `request` diganti `got`, ditambah `axios`/`qs`/`steno`.
 
 Dokumentasi internal (peta proyek, status API, daftar fitur yang masih butuh pihak ketiga): [AGENTS.md](AGENTS.md).
+
+## 🔴 Debug Per-Plugin
+
+> **Ringkasan:** sistem ini mencatat plugin mana yang bermasalah, seberapa sering dipanggil, dan error apa yang muncul — supaya plugin yang rusak cepat ketemu dan diperbaiki. Semua data tersimpan lokal di bot. **Tidak ada data yang dikirim ke mana pun sampai owner mengatur server tujuannya sendiri** (lihat "Ganti server tujuan" di bawah).
+
+### 🔴 Yang dicatat — dan yang TIDAK
+
+**Dicatat:**
+
+- Status muat tiap plugin: `loaded`, `failed`, `skipped`, atau `disabled`.
+- Tiap panggilan plugin: nama plugin, perintah, durasi, berhasil atau gagal.
+- Error plugin: pesan dan stack error (sudah dimasking, lihat di bawah).
+
+**TIDAK dicatat dan TIDAK dikirim:**
+
+- Isi pesan user, nama pengirim, atau nama chat — tidak pernah masuk ke log debug.
+- Plugin asing (`plugins-foreign/`) **tidak pernah dikirim** ke server tujuan. Hanya plugin lokal yang boleh dikirim.
+- Nomor selain nomor bot **tidak disimpan** — semua nomor lain dihapus total dari log.
+- Alamat IP apa pun **tidak disimpan**.
+- Secret/token (mis. kunci API) **tidak disimpan** — diganti `[secret]`.
+
+### 🔴 Privasi & masking nomor bot
+
+- Nomor bot hanya tampil sebagian: **4 angka awal + 4 angka akhir**, sisanya `*****`. Contoh: `6285*****4685`.
+- Masking dilakukan **sebelum** data ditulis ke log atau dikirim — privasi di atas tampilan.
+
+### 🔴 Database error, dedup, dan penanda fixed
+
+- Error tiap plugin disimpan di `database/plugin-errors.db` (file runtime, tidak ikut commit — lihat `.gitignore`).
+- Error yang sama dikelompokkan jadi satu lewat **fingerprint** (sidik jari dari nama plugin + isi error yang sudah dinormalisasi). Error yang sama berulang kali tetap tercatat sebagai satu masalah, bukan masalah baru.
+- Kalau error sudah diperbaiki, tandai lewat endpoint fix — error itu tidak lagi dikirim ke server tujuan:
+  - `POST /debug/errors/:fingerprint/fix`
+- Kalau ternyata masih rusak, buka lagi lewat endpoint reopen:
+  - `POST /debug/errors/:fingerprint/reopen`
+
+### 🔴 Endpoint /debug/*
+
+Semua endpoint di bawah memakai port API lokal (bawaan `3001`, ganti bila env `LOCAL_API_PORT` berbeda). Contoh memakai `curl` dari server bot:
+
+```sh
+# Ringkasan semua plugin: total, jumlah per status, total panggilan/error
+curl http://127.0.0.1:3001/debug/plugins
+
+# Detail satu plugin (pakai nama file atau nama perintah)
+curl http://127.0.0.1:3001/debug/plugin/menu.js
+
+# Log debug terakhir (50 baris bawaan)
+curl http://127.0.0.1:3001/debug/log
+
+# Kirim log plugin lokal yang belum fixed ke server tujuan
+curl -X POST http://127.0.0.1:3001/debug/ship
+
+# Daftar error yang dikelompokkan (per fingerprint)
+curl http://127.0.0.1:3001/debug/errors
+
+# Tandai satu error sudah diperbaiki
+curl -X POST http://127.0.0.1:3001/debug/errors/<fingerprint>/fix
+
+# Buka lagi error yang ternyata masih muncul
+curl -X POST http://127.0.0.1:3001/debug/errors/<fingerprint>/reopen
+```
+
+Status kesehatan tiap plugin tampil dengan label sederhana — ringkasan dulu, detail di bawah:
+
+| Status | Arti |
+| --- | --- |
+| ✅ Bekerja | Plugin dimuat dan berjalan tanpa error |
+| 🔧 Perlu diperbaiki | Plugin gagal dimuat atau pernah error |
+| 🛠️ Perlu maintenance | Plugin dilewati (`skipped`) atau dimatikan (`disabled`) |
+
+### 🔴 Ganti server tujuan
+
+Server tujuan pengiriman log diganti **tanpa ubah kode** — cukup satu baris env di unit systemd `wabot.service`:
+
+```ini
+Environment=DEBUG_LOG_SERVER_URL=<url-endpoint-penerima>
+```
+
+Lalu:
+
+```sh
+systemctl daemon-reload
+systemctl restart wabot
+```
+
+Server tujuan adalah server owner (Zennith). Endpoint penerima di server itu akan diisi owner nanti — **satu baris env, tidak ada URL yang dikarang di kode**.
+
+### 🔴 Shipper nonaktif sampai env diset
+
+- Selama `DEBUG_LOG_SERVER_URL` **belum diset**, pengiriman (`POST /debug/ship`) **tetap nonaktif** dan tidak mengirim apa pun. Data hanya tersimpan lokal.
+- Setelah env diset, yang dikirim hanya plugin lokal dan error yang belum ditandai fixed.
 
 Best Regards. wabot-aq

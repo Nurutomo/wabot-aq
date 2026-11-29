@@ -2,6 +2,8 @@
 // Perubahan: kontrak Shiraori (m, { conn, usedPrefix }) -> kontrak target
 // wabot-aq (m, { conn, text, usedPrefix, command }); botName dari global.namabot
 // dipertahankan. Tanpa API.
+// [Tema higanbana 2026-11-30] balasan dibungkus theme.box + brandFooter.
+let theme = require('../../lib/theme')
 let handler = async (m, { conn, usedPrefix }) => {
   const ms = process.uptime() * 1000
   const days = Math.floor(ms / 86400000)
@@ -18,9 +20,10 @@ let handler = async (m, { conn, usedPrefix }) => {
   const botName = global.namabot || 'WABot'
 
   m.reply(
-    `⏱️ *Runtime ${botName}*\n\n` +
-    `🟢 Bot sudah aktif selama:\n` +
-    `*${parts.join(' ')}*`
+    theme.box(`RUNTIME ${botName}`, [
+      '🟢 Bot sudah aktif selama:',
+      `*${parts.join(' ')}*`
+    ]) + '\n' + theme.brandFooter()
   )
 }
 

@@ -29,6 +29,13 @@
 // Penyimpanan: memori proses + cermin global.db (top-level sewa; settings
 // sewaPriceOverrides, premiumGrants, tokoPayment dibaca dari file
 // rara-ownerB-menu.js bila ada) bila tersedia.
+// [Tema higanbana 2026-11-30] modul tema pusat (CommonJS) dimuat via
+// createRequire karena file ini ESM. Hanya dipakai cmdBuysewa/cmdBenefitsewa
+// (perintah publik); perintah owner (approve/reject/setsewa/dashboard)
+// sengaja tidak diubah.
+import { createRequire } from 'module'
+const require = createRequire(import.meta.url)
+const theme = require('../../lib/theme')
 const MEM = globalThis.__raraOwnerB_mem || (globalThis.__raraOwnerB_mem = new Map())
 function clone(v) { try { return v === undefined ? v : JSON.parse(JSON.stringify(v)) } catch { return v } }
 function dbData() { try { return globalThis.db?.data || globalThis.global?.db?.data || null } catch { return null } }
@@ -388,13 +395,13 @@ async function cmdBuysewa(m, ctx, prefix) {
       if (reg.reason === 'already') return m.reply(`Grup ${reg.groupName} sudah terdaftar di sistem sewa\nTidak perlu daftar lagi`)
       if (reg.reason === 'pending') return m.reply(`Grup ${reg.groupName} sudah ada pendaftar\nStatus: menunggu approve owner`)
       if (reg.reason === 'invalid') return m.reply(`Link grup tidak valid / tidak bisa diakses\n\nPastikan link undangan masih aktif\nFormat: https://chat.whatsapp.com/xxx`)
-      let txt = `💰 *Detail Pembelian Sewa*\n\nPaket: *${pkg.label}*\nHarga: *${price}*\nDurasi: *${pkg.duration}*\nGrup: *${groupLink ? (groupLink.includes('chat.whatsapp.com') ? 'Via Link' : (m.isGroup ? 'Grup Ini' : groupLink)) : 'Belum ditentukan'}*\n\n`
+      let txt = theme.header('SEWA BOT') + '\n' + `💰 *Detail Pembelian Sewa*\n\nPaket: *${pkg.label}*\nHarga: *${price}*\nDurasi: *${pkg.duration}*\nGrup: *${groupLink ? (groupLink.includes('chat.whatsapp.com') ? 'Via Link' : (m.isGroup ? 'Grup Ini' : groupLink)) : 'Belum ditentukan'}*\n\n`
       if (reg.recorded) {
         txt += `✅ *Pendaftaran Terekam*\n\nGrup: *${reg.groupName}*\nDurasi: *${pkg.duration}*\nWaktu: *${new Date().toLocaleString('id-ID')}*\nStatus: *Menunggu approve owner*\n\n`
       } else {
         txt += `⚠️ *Grup Belum Terekam*\n\nKetik *${prefix}daftarsewa* atau sertakan link grup:\n*${prefix}buysewa ${pkg.duration} https://chat.whatsapp.com/xxx*\nBiar pendaftaran masuk sistem rekam\n\n`
       }
-      txt += `📝 *Cara Pembayaran*\n\n1. Bayar *${price}* via QRIS/E-Wallet\n2. Screenshot bukti transfer\n3. Kirim bukti ke owner\n4. Owner approve → bot auto-join grup!\n\nKetik ${prefix}buysewa batal untuk batalkan`
+      txt += `📝 *Cara Pembayaran*\n\n1. Bayar *${price}* via QRIS/E-Wallet\n2. Screenshot bukti transfer\n3. Kirim bukti ke owner\n4. Owner approve → bot auto-join grup!\n\nKetik ${prefix}buysewa batal untuk batalkan\n${theme.footer()}\n${theme.brandFooter()}`
       await m.reply(txt)
       await sendQRIS(m, ctx)
       await notifyOwnerBuysewa(m, ctx, pkg, groupLink)
@@ -402,14 +409,16 @@ async function cmdBuysewa(m, ctx, prefix) {
     }
   }
   const priceLines = SEWA_PACKAGES.map((p, i) => `${i + 1}. *${p.label}* — ${calcSewaPrice(p.duration)}`)
-  let txt = `🤖 *Fitur Sewa Bot*\n\nBot aktif 24/7 di grup kamu\nAuto-join setelah approve\nGratis update selama sewa aktif\nSupport via WhatsApp\nGaransi kalau bot down\n\n💰 *Paket Sewa*\n${priceLines.join('\n')}\n\n📝 *Cara Beli*\n\nKetik: *${prefix}buysewa <durasi> <link grup>*\nContoh: *${prefix}buysewa 30d https://chat.whatsapp.com/xxx*\nLink grup WAJIB — biar pendaftaran masuk sistem rekam\nAtau daftar dulu: *${prefix}daftarsewa*\n\n⏱️ *Format Durasi*\n\n7d = 7 hari\n30d = 30 hari\n90d = 90 hari\n1y = 1 tahun\nlifetime = permanen\n\n💳 *Metode Pembayaran*\n\n${paymentMethods().join('\n')}\n\nKetik ${prefix}buysewa <durasi> untuk mulai beli!`
+  let txt = theme.header('SEWA BOT') + '\n' + `🤖 *Fitur Sewa Bot*\n\nBot aktif 24/7 di grup kamu\nAuto-join setelah approve\nGratis update selama sewa aktif\nSupport via WhatsApp\nGaransi kalau bot down\n\n💰 *Paket Sewa*\n${priceLines.join('\n')}\n\n📝 *Cara Beli*\n\nKetik: *${prefix}buysewa <durasi> <link grup>*\nContoh: *${prefix}buysewa 30d https://chat.whatsapp.com/xxx*\nLink grup WAJIB — biar pendaftaran masuk sistem rekam\nAtau daftar dulu: *${prefix}daftarsewa*\n\n⏱️ *Format Durasi*\n\n7d = 7 hari\n30d = 30 hari\n90d = 90 hari\n1y = 1 tahun\nlifetime = permanen\n\n💳 *Metode Pembayaran*\n\n${paymentMethods().join('\n')}\n\nKetik ${prefix}buysewa <durasi> untuk mulai beli!\n${theme.footer()}\n${theme.brandFooter()}`
   return m.reply(txt)
 }
 async function cmdBenefitsewa(m, ctx, prefix) {
   const prices = sewaPrices()
   const owners = ownerNumbers()
   const message =
-    `🏠 *Apa Itu Sewa?*\n\nSewa adalah *nyewa bot* supaya bot dimasukin ke grup kamu selama durasi tertentu. *tanpa sewa bot tidak bisa di-setup masuk grup.*\n\n⏳ Sistem Waktu:\n• Sewa pakai hitungan waktu + *countdown*\n• Sisa waktu kelihatan di \`${prefix}sewa\`\n• Peringatan otomatis H-3 hari & 24 jam sebelum habis\n• Kalau sudah habis, bot *otomatis keluar grup*\n• Mau lanjut? tinggal perpanjang sewa\n---\n\n⭐ Keuntungan Sewa:\n• Bot aktif 24 jam di grup kamu\n• 1200+ command dipakai rame-rame\n• Game & RPG economy lengkap\n• AI Chat multi-provider\n• Download YT, TikTok, IG, Facebook\n• Group moderation (antilink, antitoxic)\n• Gratis update selama sewa aktif\n---\n\n🎁 Bonus Sewa:\n• *Termasuk benefit gratis Premium (khusus nomor penyewa)*\n• Gratis setup & konfigurasi awal\n• Support via WhatsApp 24/7\n• Garansi kalau bot down (di-restart)\n• Bisa pindah grup (1x gratis per bulan)\n---\n\n💰 Paket Harga:\n• Mingguan: ${prices.weekly}\n• Bulanan: ${prices.monthly}\n• Tahunan: ${prices.yearly}\n• Lifetime: ${prices.lifetime}\n---\n\n📝 Cara Sewa:\n• \`${prefix}buysewa [durasi] [link-grup]\`\n• \`${prefix}daftarsewa\` di private chat\n• Contoh: ${prefix}buysewa 30d https://chat.whatsapp.com/xxx\n---\n\nMau sewa? bayar langsung via ${prefix}buysewa atau hubungi owner${owners.length ? '\n' + owners.map(n => `- wa.me/${n}`).join('\n') : ''}`
+    theme.header('SEWA BOT') + '\n' +
+    `🏠 *Apa Itu Sewa?*\n\nSewa adalah *nyewa bot* supaya bot dimasukin ke grup kamu selama durasi tertentu. *tanpa sewa bot tidak bisa di-setup masuk grup.*\n\n⏳ Sistem Waktu:\n• Sewa pakai hitungan waktu + *countdown*\n• Sisa waktu kelihatan di \`${prefix}sewa\`\n• Peringatan otomatis H-3 hari & 24 jam sebelum habis\n• Kalau sudah habis, bot *otomatis keluar grup*\n• Mau lanjut? tinggal perpanjang sewa\n---\n\n⭐ Keuntungan Sewa:\n• Bot aktif 24 jam di grup kamu\n• 1200+ command dipakai rame-rame\n• Game & RPG economy lengkap\n• AI Chat multi-provider\n• Download YT, TikTok, IG, Facebook\n• Group moderation (antilink, antitoxic)\n• Gratis update selama sewa aktif\n---\n\n🎁 Bonus Sewa:\n• *Termasuk benefit gratis Premium (khusus nomor penyewa)*\n• Gratis setup & konfigurasi awal\n• Support via WhatsApp 24/7\n• Garansi kalau bot down (di-restart)\n• Bisa pindah grup (1x gratis per bulan)\n---\n\n💰 Paket Harga:\n• Mingguan: ${prices.weekly}\n• Bulanan: ${prices.monthly}\n• Tahunan: ${prices.yearly}\n• Lifetime: ${prices.lifetime}\n---\n\n📝 Cara Sewa:\n• \`${prefix}buysewa [durasi] [link-grup]\`\n• \`${prefix}daftarsewa\` di private chat\n• Contoh: ${prefix}buysewa 30d https://chat.whatsapp.com/xxx\n---\n\nMau sewa? bayar langsung via ${prefix}buysewa atau hubungi owner${owners.length ? '\n' + owners.map(n => `- wa.me/${n}`).join('\n') : ''}`.split('---').join(theme.divider()) +
+    `\n${theme.footer()}\n${theme.brandFooter()}`
   return m.reply(message)
 }
 async function cmdDashboardpremium(m, ctx, prefix) {

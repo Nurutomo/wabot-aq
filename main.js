@@ -12,6 +12,12 @@ const _ = require('lodash')
 const path = require('path')
 const fs = require('fs')
 const pluginLoader = require('./lib/plugin-loader')
+// Onboarding (wizard + pre-flight + laporan startup + progress bar) — lib/setup-wizard.js,
+// lib/preflight.js, lib/startup-report.js, lib/progress-bar.js. Dipakai wiring di bawah.
+const { parseSetupFlag, isFirstRun, runWizard, finishSetup, chooseStartAction } = require('./lib/setup-wizard')
+const { runPreflight, summarizePreflight } = require('./lib/preflight')
+const { collectSystemInfo, buildStartupMessage, sendStartupReport } = require('./lib/startup-report')
+const { createProgressBar } = require('./lib/progress-bar')
 var low
 try {
   low = require('lowdb')
@@ -38,11 +44,117 @@ global.db = new Low(
 )
 global.DATABASE = global.db // Backwards Compatibility
 
+// === Onboarding: first-run wizard + pre-flight check (wiring v1) ===
+// Berjalan sebelum API lokal dimulai dan sebelum connect. Hasilnya disimpan
+// di global.__onboarding (Promise); startConnection() menunggu promise ini.
+// Mode --test dilewati: tidak ada wizard, preflight, bar, atau laporan.
+// NOTE: blok ini memakai `pairingPhone` (let) dan `authDir` — keduanya baru
+// dideklarasi di bawah, tapi hanya dipakai SETELAH await, jadi aman.
+global.__onboarding = null
+global.__preflightResult = null
+global.__pendingFinishSetup = null
+global.__startupReportSent = false
+global.__pluginsLoaded = false
+if (opts['test']) {
+  global.__onboarding = Promise.resolve()
+} else {
+  // Progress bar dibuat di sini (sebelum preflight) supaya onProgress
+  // preflight bisa menggerakkan bar. Bar TIDAK menggambar apa-apa selama
+  // wizard (tidak ada advance/update saat prompt). Di service (bukan TTY)
+  // bar berubah jadi log satu baris per tahap.
+  global.__startupBar = createProgressBar({ total: 5 })
+  global.__onboarding = (async () => {
+    const configPath = path.join(__dirname, 'config.js')
+    const setupFlag = parseSetupFlag(process.argv)
+    const firstRun = isFirstRun(configPath)
+    const interactive = !!process.stdin.isTTY
+    const askLine = (q) => new Promise((resolve) => rl.question(q, resolve))
+    const fmtIssue = (it) => {
+      if (typeof it === 'string') return it
+      if (it && typeof it === 'object') {
+        const name = it.name || it.item || it.plugin || it.check || it.title || it.id || ''
+        const reason = it.reason || it.detail || it.message || it.error || ''
+        return name ? (reason ? name + ' — ' + reason : name) : JSON.stringify(it)
+      }
+      return String(it)
+    }
+    const readStoredBotNumber = () => {
+      try {
+        if (global.botNumber) return String(global.botNumber)
+        const src = fs.readFileSync(configPath, 'utf8')
+        const m = src.match(/botNumber\s*[:=]\s*['"](\d+)['"]/)
+        return m ? m[1] : null
+      } catch (e) { return null }
+    }
+    if (setupFlag || firstRun) {
+      if (!interactive) {
+        console.error('[setup] Bot belum di-setup dan terminal tidak interaktif. Jalankan `node index.js --setup` di terminal, lalu restart bot.')
+        process.exit(1)
+      }
+      const result = await runWizard({ configPath, rl })
+      if (result.method === 'pairing' && result.botNumber) {
+        opts['pairing'] = result.botNumber
+        pairingPhone = result.botNumber
+      }
+      global.__pendingFinishSetup = { owner: result.owner, botNumber: result.botNumber || null }
+    } else if (interactive) {
+      // Sudah ter-setup: tawarkan lanjut atau ganti nomor (hanya di terminal).
+      // Di service (systemd, bukan TTY) menu dilewati supaya bot tidak menggantung.
+      const action = await chooseStartAction(rl, { configured: true })
+      if (action === 'change') {
+        const oldBot = readStoredBotNumber()
+        const result = await runWizard({ configPath, rl })
+        if (result.method === 'pairing' && result.botNumber) {
+          opts['pairing'] = result.botNumber
+          pairingPhone = result.botNumber
+        }
+        if (result.botNumber && oldBot && result.botNumber !== oldBot) {
+          console.log('')
+          console.log('Nomor bot diganti. Sesi WhatsApp lama (folder ' + authDir + '/) hanya cocok untuk nomor lama.')
+          console.log('Kalau sesi lama tidak dihapus, bot bisa gagal terhubung sebagai nomor baru.')
+          const answer = await askLine('Ketik YA untuk hapus sesi lama: ')
+          if (String(answer).trim().toUpperCase() === 'YA') {
+            try {
+              fs.rmSync(path.join(__dirname, authDir), { recursive: true, force: true })
+              console.log('[setup] sesi lama (' + authDir + '/) dihapus.')
+            } catch (e) {
+              console.error('[setup] gagal menghapus sesi lama:', e.message)
+            }
+          } else {
+            console.log('[setup] sesi lama dipertahankan. Kalau bot gagal terhubung, hapus folder ' + authDir + '/ lalu restart.')
+          }
+        }
+        global.__pendingFinishSetup = { owner: result.owner, botNumber: result.botNumber || null }
+      }
+    }
+    // Pre-flight check: error kritis -> jangan start bot rusak.
+    // onProgress menggerakkan progress bar per unit yang dicek (progres nyata).
+    const preflightResult = runPreflight(__dirname, (info) => {
+      if (global.__startupBar && info) {
+        global.__startupBar.update('Pre-flight ' + (info.done || 0) + '/' + (info.total || 0))
+      }
+    })
+    global.__preflightResult = preflightResult
+    let summary = { work: [], needFix: [], needMaintenance: [] }
+    try { summary = summarizePreflight(preflightResult) || summary } catch (e) { /* pakai ringkasan kosong */ }
+    if (!preflightResult.ok) {
+      console.error('[preflight] GAGAL — bot tidak dijalankan. Perbaiki dulu masalah ini:')
+      ;(summary.needFix || []).forEach((it) => console.error('  - ' + fmtIssue(it)))
+      console.error('[preflight] Setelah diperbaiki, restart bot.')
+      process.exit(1)
+    }
+    if ((summary.needFix && summary.needFix.length) || (summary.needMaintenance && summary.needMaintenance.length)) {
+      console.warn('[preflight] Peringatan: ada plugin yang perlu perbaikan/maintenance. Bot tetap jalan; detail ada di laporan startup.')
+    }
+  })()
+}
+
 /**
- * Nomor untuk metode pairing code, mis. `node . --pairing 6285178964685`.
+ * Nomor untuk metode pairing code, mis. `node . --pairing 628xxxxxxxxxx`.
  * Tanpa opsi ini bot memakai QR seperti biasa.
  */
-const pairingPhone = opts['pairing'] || opts['pairing-code'] || process.env.WA_PAIRING_NUMBER || ''
+// `let` (bukan const): wizard bisa mengganti nomor bot sebelum connect.
+let pairingPhone = opts['pairing'] || opts['pairing-code'] || process.env.WA_PAIRING_NUMBER || ''
 const authDir = opts['session'] || process.env.WA_AUTH_DIR || 'wa-auth'
 
 global.conn = null
@@ -102,8 +214,9 @@ if (!opts["test"]) {
   setTimeout(() => { resetDailyLimit(); setInterval(resetDailyLimit, 24 * 60 * 60 * 1000) }, firstInMs)
 }
 if (opts['server']) require('./server')(global.conn, PORT)
-// API lokal pengganti layanan yang sudah mati (lihat lib/localapi.js)
-require('./lib/localapi').start(global.localAPIPort)
+// API lokal dimulai setelah onboarding (lihat lanjutan __onboarding di bawah).
+// Di mode --test onboarding dilewati, jadi API lokal tetap dimulai di sini.
+if (opts['test']) require('./lib/localapi').start(global.localAPIPort)
 
 process.on('uncaughtException', console.error)
 
@@ -205,22 +318,71 @@ async function startConnection() {
     console.warn('[wa] koneksi ditutup', status === undefined ? '' : `(status ${status})`)
     scheduleReconnect()
   })
-  conn.on('open', () => {
+  conn.on('open', async () => {
     global.timestamp.connect = new Date
     reconnectAttempt = 0
     console.log('[wa] terhubung sebagai', conn.user.jid)
+    // Debug per-plugin: simpan JID bot untuk masking nomor bot.
+    try { require('./lib/plugin-debug').setBotJid(conn.user && conn.user.jid) } catch {}
+    if (global.__startupReportSent) return
+    global.__startupReportSent = true
+    // Setup dicatat selesai setelah koneksi pertama berhasil.
+    if (global.__pendingFinishSetup) {
+      try {
+        finishSetup(path.join(__dirname, 'config.js'), global.__pendingFinishSetup)
+      } catch (e) {
+        console.error('[setup] finishSetup gagal:', e.message)
+      }
+      global.__pendingFinishSetup = null
+    }
+    if (global.__startupBar) global.__startupBar.advance('Menghubungkan WA')
+    // Laporan startup (sekali saja; gagal kirim tidak boleh mematikan bot).
+    try {
+      const preflightResult = global.__preflightResult
+      const summary = preflightResult ? summarizePreflight(preflightResult) : { work: [], needFix: [], needMaintenance: [] }
+      const system = collectSystemInfo()
+      const ownerJid = (global.owner && global.owner[0] ? String(global.owner[0]) : '') + '@s.whatsapp.net'
+      const message = buildStartupMessage({
+        preflight: preflightResult,
+        summary,
+        system,
+        botJid: conn.user && conn.user.jid ? conn.user.jid : '',
+        ownerJid,
+        deadApis: global.__deadApis || [],
+        workPlugins: Object.keys(global.plugins || {}),
+      })
+      const sent = await sendStartupReport(conn, ownerJid, message)
+      console.log(sent ? '[startup-report] laporan terkirim ke owner' : '[startup-report] laporan gagal terkirim (bot tetap jalan)')
+    } catch (e) {
+      console.error('[startup-report] gagal:', e.message)
+    }
+    if (global.__startupBar) global.__startupBar.finish('Siap — bot sudah online')
   })
   global.reloadHandler()
 }
 
-if (!opts['test']) startConnection().catch(e => {
-  console.error('[wa] gagal memulai koneksi:', e)
-})
+if (!opts['test']) {
+  // Tunggu onboarding (wizard + pre-flight) sebelum API lokal & connect.
+  global.__onboarding.then(() => {
+    // Bar sudah dibuat sebelum preflight (supaya onProgress bisa menggerakkannya).
+    const bar = global.__startupBar || createProgressBar({ total: 5 })
+    global.__startupBar = bar
+    bar.advance('Pre-flight check')
+    if (global.__pluginsLoaded) bar.advance('Memuat plugin')
+    else bar.log('[startup] peringatan: plugin belum termuat saat lanjut ke API lokal')
+    require('./lib/localapi').start(global.localAPIPort)
+    bar.advance('API lokal')
+    return startConnection()
+  }).catch(e => {
+    if (global.__startupBar) global.__startupBar.log('[wa] gagal memulai koneksi: ' + (e && e.message ? e.message : e))
+    console.error('[wa] gagal memulai koneksi:', e)
+  })
+}
 
 // Plugin Loader (lib/plugin-loader.js) — rekursif, kunci = path relatif
 let pluginFolder = path.join(__dirname, 'plugins')
 global.plugins = pluginLoader.loadPlugins(pluginFolder, {
-  onError: (e, key) => console.error(`gagal memuat plugin '${key}':`, e)
+  onError: (e, key) => { console.error(`gagal memuat plugin '${key}':`, e); try { require('./lib/plugin-debug').recordLoad({ file: key, source: 'local', status: 'failed' }) } catch {} }
 })
 // Plugin asing (ESM dari repo lain, mis. RTXZY-MD) — lib/plugin-compat.js.
 // Tinggal di plugins-foreign/ (di luar plugins/), dimuat berdampingan dan
@@ -230,12 +392,21 @@ global.plugins = pluginLoader.loadPlugins(pluginFolder, {
 const pluginCompat = require('./lib/plugin-compat')
 const foreignFolder = path.join(__dirname, 'plugins-foreign')
 const foreign = pluginCompat.loadForeignPlugins(foreignFolder, global.plugins, {
-  onError: (e, key) => console.error(`gagal memuat plugin asing '${key}':`, e),
-  onSkip: info => console.warn(`[compat] lewati plugin asing '${info.key}': ${info.reason}`),
+  onError: (e, key) => { console.error(`gagal memuat plugin asing '${key}':`, e); try { require('./lib/plugin-debug').recordLoad({ file: key, source: 'foreign', status: 'failed' }) } catch {} },
+  onSkip: info => { console.warn(`[compat] lewati plugin asing '${info.key}': ${info.reason}`); try { require('./lib/plugin-debug').recordLoad({ file: info.key, source: 'foreign', status: 'skipped' }) } catch {} },
 })
 Object.assign(global.plugins, foreign.loaded)
 console.log(`[compat] plugin asing: ${Object.keys(foreign.loaded).length} dimuat, ${foreign.skipped.length} dilewati`)
+// Debug per-plugin: catat status muat awal semua plugin (lokal + asing).
+// Kunci = path relatif; source ditentukan dari kunci (isLocal).
+for (const [key, plugin] of Object.entries(global.plugins)) {
+  try {
+    const _dbg = require('./lib/plugin-debug')
+    _dbg.recordLoad({ file: key, command: plugin && plugin.command != null ? String(plugin.command) : key, source: _dbg.isLocal(key) ? 'local' : 'foreign', status: plugin && plugin.disabled ? 'disabled' : 'loaded' })
+  } catch {}
+}
 console.log(Object.keys(global.plugins))
+global.__pluginsLoaded = true
 global.reload = (_event, filename) => {
   let key = pluginLoader.toPluginKey(filename)
   if (!key) return
@@ -245,15 +416,22 @@ global.reload = (_event, filename) => {
     if (fs.existsSync(dir)) console.info(`re - require plugin '${key}'`)
     else {
       console.warn(`deleted plugin '${key}'`)
+      try { require('./lib/plugin-debug').removePlugin(key) } catch {}
       return delete global.plugins[key]
     }
   } else console.info(`requiring new plugin '${key}'`)
   let err = syntaxerror(fs.readFileSync(dir), key)
-  if (err) console.error(`syntax error while loading '${key}'\n${err}`)
+  if (err) {
+    console.error(`syntax error while loading '${key}'\n${err}`)
+    try { require('./lib/plugin-debug').recordLoad({ file: key, source: 'local', status: 'failed' }) } catch {}
+  }
   else try {
     global.plugins[key] = pluginLoader.normalizePlugin(require(dir))
+    // Debug per-plugin: catat muat ulang berhasil.
+    try { const _dbg = require('./lib/plugin-debug'); const _p = global.plugins[key]; _dbg.recordLoad({ file: key, command: _p && _p.command != null ? String(_p.command) : key, source: _dbg.isLocal(key) ? 'local' : 'foreign', status: _p && _p.disabled ? 'disabled' : 'loaded' }) } catch {}
   } catch (e) {
     console.error(e)
+    try { require('./lib/plugin-debug').recordLoad({ file: key, source: 'local', status: 'failed' }) } catch {}
   } finally {
     global.plugins = Object.fromEntries(Object.entries(global.plugins).sort(([a], [b]) => a.localeCompare(b)))
   }

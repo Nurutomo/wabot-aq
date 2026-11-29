@@ -25,6 +25,8 @@ module.exports = {
     let m = chatUpdate.messages.all()[0]
     try {
       simple.smsg(this, m)
+      // Debug per-plugin: simpan JID bot (malas) untuk masking nomor bot.
+      try { if (this.user) require('./lib/plugin-debug').setBotJid(this.user.jid) } catch {}
       // Rekam pesan view-once (media) agar .rvo bisa membukanya — kutipan
       // WhatsApp tidak membawa medianya (lihat lib/viewonce-cache.js).
       try { require('./lib/viewonce-cache').record(m) } catch {}
@@ -359,8 +361,13 @@ module.exports = {
             chatUpdate,
             isBlocked,
           }
+          const _t0 = Date.now()
           try {
             await plugin.call(this, m, extra)
+            // Debug per-plugin: catat panggilan berhasil (durasi + status).
+            // source dihitung dari nama file plugin (isLocal) karena modul
+            // debug tidak menentukannya sendiri dari registry.
+            try { const _dbg = require('./lib/plugin-debug'); _dbg.recordCall({ plugin: m.plugin || name, command, source: _dbg.isLocal(m.plugin || name) ? 'local' : 'foreign', durationMs: Date.now() - _t0, ok: true }) } catch {}
             // Stage 7 Batch B: catat pemakaian perintah untuk .topcmd/.riwayat
             // (lib/cmdstats.js, data/cmdstats.json). try/catch supaya pencatatan
             // tidak pernah mengganggu dispatch perintah.
@@ -373,6 +380,8 @@ module.exports = {
             // Simpan ke logs/user-errors.jsonl untuk diperbaiki AI
             // (lib/error-log.js; tidak pernah throw, tidak mengganggu balasan).
             try { require('./lib/error-log').logUserError({ stage: 'command', command, text, sender: m.sender, chat: m.chat, plugin: m.plugin || name, error: e }) } catch {}
+            // Debug per-plugin: catat panggilan gagal (durasi + error).
+            try { const _dbg = require('./lib/plugin-debug'); _dbg.recordCall({ plugin: m.plugin || name, command, source: _dbg.isLocal(m.plugin || name) ? 'local' : 'foreign', durationMs: Date.now() - _t0, ok: false, error: e }) } catch {}
             if (e) {
               let text = util.format(e.message ? e.message : e)
               for (let key of Object.values(global.APIKeys))
