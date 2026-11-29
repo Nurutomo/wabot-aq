@@ -4,7 +4,7 @@ let handler = async (m, { conn }) => {
 }
 handler.help = ['unbanchat']
 handler.tags = ['owner']
-handler.command = /^unbanchat$/i
+handler.command = /^unbanchat$|^unba$/i
 handler.owner,handler.mods = true
 
 module.exports = handler

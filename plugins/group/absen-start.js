@@ -13,6 +13,6 @@ let handler = async (m, { conn, usedPrefix, text, isAdmin, isOwner }) => {
 }
 handler.help = ['mulaiabsen [teks]']
 handler.tags = ['absen']
-handler.command = /^(start|mulai|\+)absen$/i
+handler.command = /^(start|mulai|\+)absen$|^st$|^mu$/i
 
 module.exports = handler

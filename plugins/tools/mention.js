@@ -9,6 +9,6 @@ let handler = async (m, { conn, text }) => {
 handler.help = ['mention <teks>']
 handler.tags = ['tools']
 
-handler.command = /^mention$/i
+handler.command = /^mention$|^ment$/i
 
 module.exports = handler

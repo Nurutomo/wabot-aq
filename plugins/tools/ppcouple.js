@@ -10,6 +10,6 @@ let handler = async (m, { conn }) => {
 }
 handler.help = ['ppcouple', 'ppcp']
 handler.tags = ['internet']
-handler.command = /^(pp(cp|couple))$/i
+handler.command = /^(pp(cp|couple)|ppco)$/i
 
 module.exports = handler

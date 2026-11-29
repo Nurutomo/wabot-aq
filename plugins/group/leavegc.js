@@ -1,4 +1,6 @@
 let handler = async (m, { conn, args, command }) => {
+    const _ALIASMAP = { 'lea': 'leavegcall', 'leav': 'leavegcsemua', 'lv': 'leavegc' }; // Fase 3 FIX-L: alias pendek -> kata asli
+    command = _ALIASMAP[String(command).toLowerCase()] || command;
     let chat = conn.chats.all().filter(v => v.jid.endsWith('g.us') && !v.read_only)
     if (command.endsWith('all') || command.endsWith('semua')) {
         for (let i = 0; i < chat.length; i++) { // For loops
@@ -22,7 +24,7 @@ let handler = async (m, { conn, args, command }) => {
     
 handler.help = ['gc', 'gcall', 'group'].map(v => 'leave' + v)
 handler.tags = ['group']
-handler.command = /^leaveg(c|ro?up)(all|semua)?$/i
+handler.command = /^leaveg(c|ro?up)(all|semua)?$|^lea$|^leav$|^lv$/i
 
 handler.rowner = true
 

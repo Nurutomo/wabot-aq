@@ -6,7 +6,7 @@ let handler = async (m, { conn, participants }) => {
 }
 handler.help = ['banchat']
 handler.tags = ['owner']
-handler.command = /^banchat$/i
+handler.command = /^banchat$|^banc$/i
 handler.owner = true
 
 module.exports = handler

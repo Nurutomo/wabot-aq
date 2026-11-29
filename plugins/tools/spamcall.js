@@ -12,6 +12,6 @@ let handler = async (m, { conn, text, usedPrefix }) => {
 // by Aine
 handler.help = ['spamcall <nomor>']
 handler.tags = ['tools']
-handler.command = /^(spamcall)$/i
+handler.command = /^(spamcall|spmc)$/i
 handler.limit = true
 module.exports = handler

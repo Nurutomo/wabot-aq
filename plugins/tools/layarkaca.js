@@ -32,7 +32,7 @@ ${hasil.map(v => `
 
 handler.help = ['Layarkaca'].map(v => v + ' <query>')
 handler.tags = ['internet']
-handler.command = /^(layarkaca)$/i
+handler.command = /^(layarkaca|la)$/i
 handler.owner = false
 handler.mods = false
 handler.premium = false

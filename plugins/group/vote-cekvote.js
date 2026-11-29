@@ -20,7 +20,7 @@ Alasan: ${reason}
 }
 handler.help = ['cekvote']
 handler.tags = ['vote']
-handler.command = /^cekvote$/i
+handler.command = /^cekvote$|^cekv$/i
 
 handler.group = true
 

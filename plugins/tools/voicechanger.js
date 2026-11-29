@@ -3,6 +3,8 @@ const path = require('path')
 const { exec } = require('child_process')
 
 let handler = async (m, { conn, args, usedPrefix, command }) => {
+    const _ALIASMAP = { 'ea': 'earrape', 'nig': 'nightcore', 'reve': 'reverse', 'squ': 'squirrel', 'chi': 'chipmunk' }; // Fase 3 FIX-L: alias pendek -> kata asli
+    command = _ALIASMAP[String(command).toLowerCase()] || command;
     try {
         let q = m.quoted ? { message: { [m.quoted.mtype]: m.quoted } } : m
         let mime = ((m.quoted ? m.quoted : m.msg).mimetype || '')
@@ -19,6 +21,10 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
         if (/slow/.test(command)) set = '-filter:a "atempo=0.7,asetrate=44100"'
         if (/smooth/.test(command)) set = '-filter:v "minterpolate=\'mi_mode=mci:mc_mode=aobmc:vsbmc=1:fps=120\'"'
         if (/tupai|squirrel|chipmunk/.test(command)) set = '-filter:a "atempo=0.5,asetrate=65100"'
+        // Stage 8 Batch A (2026-11-29): efek 'vibra' dari games-wabot
+        // plugins/voicechanger.js (satu-satunya efek sumber yang belum ada di
+        // file ini; 13 efek lainnya sudah ada di sini dengan filter yang sama).
+        if (/vibra/.test(command)) set = '-filter_complex "vibrato=f=15"'
         if (/audio/.test(mime)) {
             let ran = getRandom('.mp3')
             let filename = path.join(__dirname, '../tmp/' + ran)
@@ -35,9 +41,9 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
         throw e
     }
 }
-handler.help = ['bass', 'blown', 'deep', 'earrape', 'fast', 'fat', 'nightcore', 'reverse', 'robot', 'slow', 'smooth', 'tupai'].map(v => v + ' [vn]')
+handler.help = ['bass', 'blown', 'deep', 'earrape', 'fast', 'fat', 'nightcore', 'reverse', 'robot', 'slow', 'smooth', 'tupai', 'vibra'].map(v => v + ' [vn]')
 handler.tags = ['audio']
-handler.command = /^(bass|blown|deep|earrape|fas?t|nightcore|reverse|robot|slow|smooth|tupai|squirrel|chipmunk)$/i
+handler.command = /^(bass|blown|deep|earrape|fas?t|nightcore|reverse|robot|slow|smooth|tupai|squirrel|chipmunk|vibra|ea|nig|reve|squ|chi)$/i
 
 module.exports = handler
 

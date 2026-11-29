@@ -7,9 +7,8 @@ let handler = async (m, { conn }) => {
       !global.support.magick &&
       !global.support.gm) return handler.disabled = true // Disable if doesnt support
   if (!m.quoted) return conn.reply(m.chat, 'Tag stikernya!', m)
-  let q = { message: { [m.quoted.mtype]: m.quoted } }
   if (/sticker/.test(m.quoted.mtype)) {
-    let sticker = await conn.downloadM(q)
+    let sticker = await m.quoted.download()
     if (!sticker) throw sticker
     let bufs = []
     const [_spawnprocess, ..._spawnargs] = [...(global.support.gm ? ['gm'] : global.support.magick ? ['magick'] : []), 'convert', 'webp:-', 'png:-']

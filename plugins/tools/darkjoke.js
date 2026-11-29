@@ -3,6 +3,6 @@ let handler = async (m, { conn }) => {
 }
 handler.help = ['darkjokes']
 handler.tags = ['internet']
-handler.command = /^(dragjokes|darkjokes)$/i
+handler.command = /^(dragjokes|darkjokes|dra|dark)$/i
 
 module.exports = handler

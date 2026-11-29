@@ -4,7 +4,7 @@ let handler = async (m, { conn }) => {
 }
 handler.help = ['groups', 'grouplist']
 handler.tags = ['info']
-handler.command = /^(group(s|list))$/i
+handler.command = /^(group(s|list)|grpl)$/i
 handler.owner = false
 handler.mods = false
 handler.premium = false

@@ -21,7 +21,7 @@ ${sticker.mentionedJid.map((v, i) => `No. *${i + 1}*:\n*Mention Name:* ${conn.ge
 }, {
     help: ['cmd'].map(v => 'info' + v + ' <text>'),
     tags: ['database'],
-    command: ['infocmd']
+    command: ['infocmd', 'inf']
 })
 
 /**

@@ -1,6 +1,8 @@
 let fetch = require('node-fetch')
 
 let handler = async (m, { conn, command, text }) => {
+  const _ALIASMAP = { 'so': 'soundcloud', 'sou': 'soundclouddl' }; // Fase 3 FIX-L: alias pendek -> kata asli
+  command = _ALIASMAP[String(command).toLowerCase()] || command;
   const react = async (emoji) => {
     try {
       const sock = (conn && conn.sock) || conn
@@ -38,6 +40,6 @@ let handler = async (m, { conn, command, text }) => {
 }
 handler.help = ['sc <judul>', 'scdl <link>']
 handler.tags = ['downloader']
-handler.command = /^(sc|soundcloud|scdl|scplay|soundclouddl)$/i
+handler.command = /^(sc|soundcloud|scdl|scplay|soundclouddl|so|sou)$/i
 
 module.exports = handler

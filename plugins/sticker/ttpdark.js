@@ -18,7 +18,7 @@ let handler = async (m, { conn, text }) => {
 }
 handler.help = ['ttpdark <teks>']
 handler.tags = ['sticker']
-handler.command = /^(ttpdark)$/i
+handler.command = /^(ttpdark|ttpd)$/i
 handler.limit = true
 //Made By Anshul
 module.exports = handler

@@ -19,5 +19,5 @@ ${json.result.data.translation.id}
 }
 handler.help = ['alquran <114> <1>']
 handler.tags = ['quran']
-handler.command = /^(al)?quran$/i
+handler.command = /^(al)?quran$|^alq$/i
 module.exports = handler

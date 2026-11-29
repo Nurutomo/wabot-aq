@@ -1,3 +1,7 @@
+// Stage 5 Batch A (2026-11-29): alias addpremium/tambahpremium ditambahkan —
+// sumber ShiraoriBOT-V3 addprem.js TIDAK dipasang sebagai file sendiri (duplikat
+// fitur + store asing src/premium.json + bug jidToNum tak terdefinisi); alias
+// ini memakai satu-satunya jalur addprem target (global.prems, memory-only).
 let handler = async (m, { conn, text }) => {
     let who
     if (m.isGroup) who = m.mentionedJid[0] ? m.mentionedJid[0] : m.quoted ? m.quoted.sender : text
@@ -14,7 +18,7 @@ let handler = async (m, { conn, text }) => {
 }
 handler.help = ['addprem [@user]']
 handler.tags = ['owner']
-handler.command = /^(add|tambah|\+)prem$/i
+handler.command = /^(add|tambah|\+)prem(ium)?$|^addp$|^dd$|^tamb$|^tm$/i
 
 handler.rowner = true
 

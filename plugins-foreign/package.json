@@ -1,0 +1,1 @@
+{"description":"Plugin asing (ESM) dari repo lain + shim kompatibilitas. BUKAN paket untuk di-install: tidak ada dependensi, tidak pernah di-publish. Berkas .js di bawah folder ini dibaca sebagai ESM supaya nama berkas upstream bisa disalin apa adanya.","private":true,"type":"module"}

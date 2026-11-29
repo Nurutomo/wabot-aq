@@ -51,6 +51,6 @@ ${biography}${external_url ? '\n*External URL:* ' + external_url : ''}
 handler.help = ['igstalk'].map(v => v + ' <username>')
 handler.tags = ['downloader']
 
-handler.command = /^(igstalk)$/i
+handler.command = /^(igstalk|igst)$/i
 
 module.exports = handler

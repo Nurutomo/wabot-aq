@@ -69,10 +69,10 @@ let handler = async (m, { conn, args, usedPrefix, command, isOwner }) => {
     global.conns.push(conn)
   } else throw 'Tidak bisa membuat bot didalam bot!\n\nhttps://wa.me/' + global.conn.user.jid.split`@`[0] + '?text=.jadibot'
 }
-handler.help = ['jadibot']
+handler.help = ['jadibot', 'jbot', 'rentbot']
 handler.tags = ['jadibot']
 
-handler.command = /^jadibot$/i
+handler.command = /^(jadibot|jbot|rentbot|jadi|rent)$/i
 
 handler.limit = true
 

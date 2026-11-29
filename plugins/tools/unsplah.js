@@ -15,6 +15,6 @@ let handler = async (m, { conn, text }) => {
 }
 handler.help = ['unsplash <keyword>']
 handler.tags = ['internet']
-handler.command = /^(unsplash)$/i
+handler.command = /^(unsplash|unsp)$/i
 //
 module.exports = handler

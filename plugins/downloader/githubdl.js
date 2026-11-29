@@ -24,7 +24,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 }
 handler.help = ['githubdl']
 handler.tags = ['download']
-handler.command = /githubdl/i
+handler.command = /githubdl|^gith$/i
 
 handler.limit = true
 

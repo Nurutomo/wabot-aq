@@ -18,6 +18,6 @@ let handler = async (m) => {
 }
 handler.help = ['hd (caption|reply media)', 'enhance (caption|reply media)']
 handler.tags = ['tools']
-handler.command = /^(hd|enhance)$/i
+handler.command = /^(hd|enhance|enh)$/i
 
 module.exports = handler

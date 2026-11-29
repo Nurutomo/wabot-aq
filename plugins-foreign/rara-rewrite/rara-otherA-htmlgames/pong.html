@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Pong</title>
+<style>
+  body { margin: 0; background: #111; color: #eee; font-family: sans-serif; text-align: center; }
+  canvas { background: #000; width: 100%; max-width: 640px; display: block; margin: 0 auto; touch-action: none; }
+  #info { padding: 10px; }
+  button { padding: 10px 22px; font-size: 16px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<canvas id="g" width="640" height="360"></canvas>
+<div id="info">Kamu <b id="you">0</b> : <b id="ai">0</b> AI · Pertama ke 7 menang<br>Geser jari / gerakkan mouse untuk paddle</div>
+<button id="btn">Mulai</button>
+<script>
+const cv = document.getElementById('g'), ctx = cv.getContext('2d');
+let py = 150, ay = 150, bx = 320, by = 180, vx = 0, vy = 0, you = 0, ai = 0, running = false;
+function resetBall(dir) { bx = 320; by = 180; vx = 5 * dir; vy = (Math.random() * 4 - 2); }
+function start() { you = 0; ai = 0; document.getElementById('you').textContent = 0; document.getElementById('ai').textContent = 0; resetBall(Math.random() > 0.5 ? 1 : -1); running = true; loop(); }
+function loop() {
+  if (!running) return;
+  bx += vx; by += vy;
+  if (by < 6 || by > 354) vy = -vy;
+  ay += ((by - ay - 25) * 0.06);
+  if (bx < 22 && by > py && by < py + 70) { vx = Math.abs(vx) + 0.3; vy += (by - (py + 35)) * 0.05; }
+  if (bx > 618 && by > ay && by < ay + 70) { vx = -(Math.abs(vx) + 0.3); vy += (by - (ay + 35)) * 0.05; }
+  if (bx < 0) { ai++; document.getElementById('ai').textContent = ai; if (ai >= 7) return end('AI menang!'); resetBall(1); }
+  if (bx > 640) { you++; document.getElementById('you').textContent = you; if (you >= 7) return end('Kamu menang!'); resetBall(-1); }
+  ctx.clearRect(0, 0, 640, 360);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(10, py, 12, 70); ctx.fillRect(618, ay, 12, 70);
+  ctx.beginPath(); ctx.arc(bx, by, 7, 0, 7); ctx.fill();
+  ctx.fillRect(318, 0, 2, 360);
+  requestAnimationFrame(loop);
+}
+function end(msg) { running = false; ctx.fillStyle = '#ff5'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(msg + ' — tekan Mulai', 130, 180); }
+function move(y) { const r = cv.getBoundingClientRect(); py = Math.max(0, Math.min(290, (y - r.top) * (360 / r.height) - 35)); }
+cv.addEventListener('pointermove', e => move(e.clientY));
+cv.addEventListener('pointerdown', e => move(e.clientY));
+document.getElementById('btn').onclick = start;
+ctx.fillStyle = '#fff'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('PONG — tekan Mulai', 210, 180);
+</script>
+</body>
+</html>

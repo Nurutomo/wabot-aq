@@ -7,7 +7,7 @@ let handler  = async (m, { conn }) => {
 }
 handler.help = ['berhenti','stop']
 handler.tags = ['jadibot']
-handler.command = /^(berhenti|stop)$/i
+handler.command = /^(berhenti|stop|berh)$/i
 handler.owner = true
 handler.mods = false
 handler.premium = false

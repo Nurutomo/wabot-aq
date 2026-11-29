@@ -12,5 +12,5 @@ ${Object.entries(global.db.data.sticker).map(([key, value], index) => `${index +
 }) : m.reply('Nothing 🤷🏻‍♂️'), {
     help: ['cmd'].map(v => 'list' + v + ' <text>'),
     tags: ['database'],
-    command: ['listcmd']
+    command: ['listcmd', 'lstc']
 })

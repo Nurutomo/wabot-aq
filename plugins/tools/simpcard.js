@@ -8,6 +8,6 @@ let handler = async (m, { conn }) => {
 handler.help = ['simpcard']
 handler.tags = ['maker']
 
-handler.command = /^(simpcard)$/i
+handler.command = /^(simpcard|simp)$/i
 
 module.exports = handler

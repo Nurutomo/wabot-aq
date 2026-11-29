@@ -22,6 +22,6 @@ let handler = async (m, { conn }) => {
 handler.help = ['tovideo (reply)']
 handler.tags = ['sticker']
 
-handler.command = ['tovideo']
+handler.command = ['tovideo', 'tovid', 'tov']
 
 module.exports = handler

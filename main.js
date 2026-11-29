@@ -72,6 +72,35 @@ if (opts['test']) {
 if (!opts['test']) setInterval(async () => {
   await global.db.write()
 }, 60 * 1000) // Save every minute
+
+// Reset limit harian (00:00 WIB): isi ulang limit semua user ke 10.
+// Yang sudah di atas 100 (beli limit pakai XP) tidak dikurangi.
+// WIB = UTC+7; server ini UTC, jadi dihitung dari offset eksplisit.
+const DAILY_LIMIT = 10
+function msUntilNextMidnightWIB() {
+  const now = new Date()
+  const wibNow = new Date(now.getTime() + (7 * 60 + now.getTimezoneOffset()) * 60000)
+  const next = new Date(wibNow)
+  next.setHours(24, 0, 0, 0)
+  return next - wibNow
+}
+function resetDailyLimit() {
+  if (!global.db || !global.db.data || !global.db.data.users) return
+  let n = 0
+  for (const jid in global.db.data.users) {
+    const u = global.db.data.users[jid]
+    if (!u || typeof u !== "object") continue
+    if (typeof u.limit !== "number" || u.limit < DAILY_LIMIT) { u.limit = DAILY_LIMIT; n++ }
+  }
+  console.log(`[limit] reset harian 00:00 WIB: ${n} user diisi ke ${DAILY_LIMIT}`)
+  if (global.db.write) global.db.write().catch(console.error)
+}
+if (!opts["test"]) {
+  const firstInMs = msUntilNextMidnightWIB()
+  const firstAt = new Date(Date.now() + firstInMs)
+  console.log(`[limit] reset harian berikutnya: ${firstAt.toISOString()} (00:00 WIB)`)
+  setTimeout(() => { resetDailyLimit(); setInterval(resetDailyLimit, 24 * 60 * 60 * 1000) }, firstInMs)
+}
 if (opts['server']) require('./server')(global.conn, PORT)
 // API lokal pengganti layanan yang sudah mati (lihat lib/localapi.js)
 require('./lib/localapi').start(global.localAPIPort)
@@ -193,6 +222,19 @@ let pluginFolder = path.join(__dirname, 'plugins')
 global.plugins = pluginLoader.loadPlugins(pluginFolder, {
   onError: (e, key) => console.error(`gagal memuat plugin '${key}':`, e)
 })
+// Plugin asing (ESM dari repo lain, mis. RTXZY-MD) — lib/plugin-compat.js.
+// Tinggal di plugins-foreign/ (di luar plugins/), dimuat berdampingan dan
+// TIDAK PERNAH menimpa plugin lama: yang bentrok perintah dilewati dengan
+// log peringatan. Folder ini tidak dipantau watcher; ubah plugin asing lalu
+// restart bot. Lihat handoff ~/workspace/wabot-adapter-handoff.md.
+const pluginCompat = require('./lib/plugin-compat')
+const foreignFolder = path.join(__dirname, 'plugins-foreign')
+const foreign = pluginCompat.loadForeignPlugins(foreignFolder, global.plugins, {
+  onError: (e, key) => console.error(`gagal memuat plugin asing '${key}':`, e),
+  onSkip: info => console.warn(`[compat] lewati plugin asing '${info.key}': ${info.reason}`),
+})
+Object.assign(global.plugins, foreign.loaded)
+console.log(`[compat] plugin asing: ${Object.keys(foreign.loaded).length} dimuat, ${foreign.skipped.length} dilewati`)
 console.log(Object.keys(global.plugins))
 global.reload = (_event, filename) => {
   let key = pluginLoader.toPluginKey(filename)
@@ -209,7 +251,7 @@ global.reload = (_event, filename) => {
   let err = syntaxerror(fs.readFileSync(dir), key)
   if (err) console.error(`syntax error while loading '${key}'\n${err}`)
   else try {
-    global.plugins[key] = require(dir)
+    global.plugins[key] = pluginLoader.normalizePlugin(require(dir))
   } catch (e) {
     console.error(e)
   } finally {

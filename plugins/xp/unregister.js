@@ -10,7 +10,7 @@ let handler = async function (m, { args, usedPrefix }) {
 handler.help = ['', 'ister'].map(v => 'unreg' + v + ' <SN|SERIAL NUMBER>')
 handler.tags = ['exp']
 
-handler.command = /^unreg(ister)?$/i
+handler.command = /^unreg(ister)?$|^unr$/i
 handler.register = true
 
 module.exports = handler

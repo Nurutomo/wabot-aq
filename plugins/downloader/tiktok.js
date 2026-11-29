@@ -46,6 +46,6 @@ let handler = async (m, { conn, args }) => {
 handler.help = ['tiktok', 'tt'].map(v => v + ' <url>')
 handler.tags = ['downloader']
 
-handler.command = /^(tt|tik(tok)?(dl)?)$/i
+handler.command = /^(tt|tik(tok)?(dl)?|ti)$/i
 
 module.exports = handler

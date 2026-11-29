@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Dino Run</title>
+<style>
+  body { margin: 0; background: #f7f7f7; font-family: sans-serif; text-align: center; }
+  canvas { background: #fff; border-bottom: 2px solid #555; width: 100%; max-width: 640px; display: block; margin: 0 auto; touch-action: none; }
+  #info { padding: 10px; color: #333; }
+  button { padding: 10px 22px; font-size: 16px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<canvas id="g" width="640" height="220"></canvas>
+<div id="info">Skor: <b id="score">0</b> · Rekor: <b id="best">0</b><br>Ketuk layar / tekan Spasi untuk lompat</div>
+<button id="btn">Mulai</button>
+<script>
+const cv = document.getElementById('g'), ctx = cv.getContext('2d');
+let dino = { x: 50, y: 170, vy: 0, jumping: false };
+let obs = [], score = 0, speed = 5, running = false, over = false, frame = 0;
+let best = +(localStorage.getItem('dino-best') || 0);
+document.getElementById('best').textContent = best;
+function reset() { obs = []; score = 0; speed = 5; dino.y = 170; dino.vy = 0; over = false; frame = 0; }
+function jump() { if (!running) { running = true; reset(); loop(); return; } if (over) { reset(); running = true; loop(); return; } if (!dino.jumping) { dino.vy = -13; dino.jumping = true; } }
+function loop() {
+  if (!running) return;
+  frame++;
+  ctx.clearRect(0, 0, 640, 220);
+  ctx.fillStyle = '#555'; ctx.fillRect(0, 200, 640, 2);
+  dino.vy += 0.7; dino.y += dino.vy;
+  if (dino.y >= 170) { dino.y = 170; dino.vy = 0; dino.jumping = false; }
+  ctx.fillStyle = '#222'; ctx.fillRect(dino.x, dino.y, 24, 30);
+  ctx.fillRect(dino.x + 18, dino.y - 6, 12, 10);
+  if (frame % 90 === 0) obs.push({ x: 640, w: 14 + Math.random() * 16, h: 26 + Math.random() * 18 });
+  ctx.fillStyle = '#2a7'; obs.forEach(o => { o.x -= speed; ctx.fillRect(o.x, 200 - o.h, o.w, o.h); });
+  obs = obs.filter(o => o.x + o.w > 0);
+  score++; speed = 5 + Math.floor(score / 600);
+  document.getElementById('score').textContent = score;
+  const hit = obs.some(o => dino.x + 24 > o.x && dino.x < o.x + o.w && dino.y + 30 > 200 - o.h);
+  if (hit) { over = true; running = false; if (score > best) { best = score; localStorage.setItem('dino-best', best); document.getElementById('best').textContent = best; } ctx.fillStyle = '#c00'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('GAME OVER — ketuk untuk main lagi', 130, 110); return; }
+  requestAnimationFrame(loop);
+}
+document.getElementById('btn').onclick = jump;
+cv.addEventListener('pointerdown', jump);
+document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); jump(); } });
+ctx.fillStyle = '#222'; ctx.font = 'bold 20px sans-serif'; ctx.fillText('DINO RUN — tekan Mulai', 200, 110);
+</script>
+</body>
+</html>

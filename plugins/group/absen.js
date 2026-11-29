@@ -25,6 +25,6 @@ ${list}
 }
 handler.help = ['absen']
 handler.tags = ['absen']
-handler.command = /^(absen|hadir|present)$/i
+handler.command = /^(absen|hadir|present|pr)$/i
 
 module.exports = handler

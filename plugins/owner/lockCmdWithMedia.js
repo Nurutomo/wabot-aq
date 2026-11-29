@@ -10,5 +10,5 @@ module.exports = Object.assign(async function handler(m, { command }) {
     rowner: true,
     help: ['un', ''].map(v => v + 'lockcmd'),
     tags: ['database'],
-    command: /^(un)?lockcmd$/i
+    command: /^(un)?lockcmd$|^unl$|^loc$/i
 })

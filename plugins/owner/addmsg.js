@@ -1,6 +1,8 @@
 let { WAMessageProto } = require('../../lib/wa/message-type')
 
 let handler = async (m, { conn, command, usedPrefix, text }) => {
+    const _ALIASMAP = { 'addv': 'addvideo', 'adda': 'addaudio' }; // Fase 3 FIX-L: alias pendek -> kata asli
+    command = _ALIASMAP[String(command).toLowerCase()] || command;
     let M = WAMessageProto.WebMessageInfo
     let which = command.replace(/\+|add/i, '')
     if (!m.quoted) throw 'Balas pesan!'
@@ -19,6 +21,6 @@ Jika Getmsg diaktifkan maka tidak perlu lagi mengetik *${usedPrefix}get${which}*
 }
 handler.help = ['vn', 'msg', 'video', 'gif', 'audio', 'img', 'sticker'].map(v => 'add' + v + ' <teks>')
 handler.tags = ['database']
-handler.command = /^(\+|add)(vn|msg|video|audio|img|stic?ker|gif)$/
+handler.command = /^(\+|add)(vn|msg|video|audio|img|stic?ker|gif)$|^addv$|^adda$/
 
 module.exports = handler

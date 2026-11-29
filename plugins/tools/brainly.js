@@ -17,7 +17,7 @@ ${formatTags(v.content)}`).join``}`).join(`
 handler.help = ['brainly <soal>']
 handler.tags = ['internet']
 
-handler.command = /^brainly$/i
+handler.command = /^brainly$|^brai$/i
 
 module.exports = handler
 

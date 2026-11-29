@@ -33,6 +33,6 @@ Bonus: ${poin} XP
 }
 handler.help = ['tebaklagu']
 handler.tags = ['game']
-handler.command = /^tebaklagu$/i
+handler.command = /^tebaklagu$|^teu$/i
 handler.limit = true
 module.exports = handler

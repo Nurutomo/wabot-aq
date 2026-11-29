@@ -14,6 +14,6 @@ let handler = async (m, { conn, usedPrefix, command }) => {
 handler.help = ['tomp3 (reply)']
 handler.tags = ['audio']
 
-handler.command = /^to(mp3|a(udio)?)$/i
+handler.command = /^to(mp3|a(udio)?)$|^toau$/i
 
 module.exports = handler

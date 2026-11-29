@@ -50,7 +50,7 @@ handler.all = async m => {
 handler.rowner = true
 handler.help = ['update2']
 handler.tags = ['host']
-handler.command = ['update2']
+handler.command = ['update2', 'pdt2']
 
 handler.rowner = true
 

@@ -56,7 +56,7 @@ Keyword: ${keywords || none}
 handler.help = ['fb'].map(v => v + ' <url>')
 handler.tags = ['downloader']
 
-handler.command = /^f((b|acebook)(dl|download)?(er)?)$/i
+handler.command = /^f((b|acebook)(dl|download)?(er)?)$|^fbd$|^fbdo$|^fa$|^fac$|^face$|^fc$|^fcb$|^fcbk$/i
 
 module.exports = handler
 

@@ -33,7 +33,7 @@ Silahkan @${m.mentionedJid[0].split`@`[0]}
 }
 handler.tags = ['game']
 handler.help = ['suitpvp', 'suit2'].map(v => v + ' @tag')
-handler.command = /^suit(pvp|2)$/i
+handler.command = /^suit(pvp|2)$|^sui$/i
 handler.limit = false
 handler.group = true
 

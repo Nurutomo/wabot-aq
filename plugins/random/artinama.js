@@ -23,6 +23,6 @@ let handler = async (m, { text }) => {
 }
 handler.help = ['artinama'].map(v => v + ' <nama>')
 handler.tags = ['kerang']
-handler.command = ['artinama']
+handler.command = ['artinama', 'art']
 
 module.exports = handler

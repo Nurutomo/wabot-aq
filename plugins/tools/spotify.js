@@ -18,6 +18,6 @@ let spotifyinfo = `✨️ *Title:* ${title}
 }
 handler.help = ['spotify <query>']
 handler.tags = ['internet']
-handler.command = /^(spotify|music)$/i
+handler.command = /^(spotify|music|spot)$/i
 // Made By github.com/TOXIC-DEVIL
 module.exports = handler

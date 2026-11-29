@@ -34,7 +34,7 @@ ${sortedLevel.slice(0, len).map(({ jid, level }, i) => `${i + 1}. ${participants
 }
 handler.help = ['leaderboard [jumlah user]', 'lb [jumlah user]']
 handler.tags = ['xp']
-handler.command = /^(leaderboard|lb)$/i
+handler.command = /^(leaderboard|lb|lead)$/i
 handler.owner = false
 handler.mods = false
 handler.premium = false

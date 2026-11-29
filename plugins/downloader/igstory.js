@@ -46,6 +46,6 @@ Memposting pada ${new Date(taken_at * 1000).toLocaleDateString('id', dateConfig)
 handler.help = ['igstory'].map(v => v + ' <username>')
 handler.tags = ['downloader']
 
-handler.command = /^(igs(tory)?)$/i
+handler.command = /^(igs(tory)?|gs)$/i
 
 module.exports = handler

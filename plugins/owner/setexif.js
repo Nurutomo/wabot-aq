@@ -32,7 +32,7 @@ let handler = async (m, { usedPrefix, command, args }) => {
 
 handler.help = ['set'].map(v => v + 'exif <packname>|<owner>')
 handler.tags = ['owner']
-handler.command = /^setexif$/i
+handler.command = /^setexif$|^sete$/i
 handler.owner = true
 handler.mods = false
 handler.premium = false

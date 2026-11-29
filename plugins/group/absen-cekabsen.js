@@ -22,6 +22,6 @@ ${list}
 }
 handler.help = ['cekabsen']
 handler.tags = ['absen']
-handler.command = /^cekabsen$/i
+handler.command = /^cekabsen$|^ceka$/i
 
 module.exports = handler

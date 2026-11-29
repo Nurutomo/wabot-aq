@@ -21,6 +21,6 @@ ${v.videoCount} video
 }
 handler.help = ['', 'earch'].map(v => 'yts' + v + ' <pencarian>')
 handler.tags = ['tools']
-handler.command = /^yts(earch)?$/i
+handler.command = /^yts(earch)?$|^ytse$/i
 
 module.exports = handler

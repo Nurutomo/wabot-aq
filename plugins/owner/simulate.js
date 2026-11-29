@@ -37,6 +37,6 @@ let handler = async (m, { conn, args: [event], text }) => {
 handler.help = ['simulate <event> [@mention]']
 handler.tags = ['owner', 'group']
 
-handler.command = /^simulate$/i
+handler.command = /^simulate$|^sim$/i
 module.exports = handler
 

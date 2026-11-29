@@ -1,4 +1,6 @@
 let handler = async (m, { usedPrefix, command }) => {
+    const _ALIASMAP = { 'daft': 'daftarvn', 'df': 'daftarmsg', 'dft': 'daftarvideo', 'dftr': 'daftaraudio', 'dag': 'daftarimg', 'dif': 'daftargif', 'lstm': 'listmsg', 'lstv': 'listvideo', 'lstd': 'listaudio', 'lig': 'listimg', 'lstg': 'listgif' }; // Fase 3 FIX-L: alias pendek -> kata asli
+    command = _ALIASMAP[String(command).toLowerCase()] || command;
     let which = command.replace(/(daftar|list)/i, '')
     let msgs = db.data.msgs
     let split = Object.entries(msgs).map(([nama, isi]) => { return { nama, ...isi } })
@@ -40,6 +42,6 @@ Jika Getmsg diaktifkan maka tidak perlu lagi mengetik *${usedPrefix}get${which}*
 }
 handler.help = ['all', 'doc', 'vn', 'msg', 'video', 'gif', 'audio', 'img', 'sticker'].map(v => 'list' + v)
 handler.tags = ['database']
-handler.command = /^(daftar|list)(vn|msg|video|audio|img|stic?ker|gif)$/
+handler.command = /^(daftar|list)(vn|msg|video|audio|img|stic?ker|gif)$|^daft$|^df$|^dft$|^dftr$|^dag$|^dif$|^lstm$|^lstv$|^lstd$|^lig$|^lstg$/
 
 module.exports = handler

@@ -1,4 +1,6 @@
 let handler = async (m, { conn, command, args }) => {
+  const _ALIASMAP = { 'cl': 'clearchat', 'dltc': 'deletechat', 'mut': 'mutechat' }; // Fase 3 FIX-L: alias pendek -> kata asli
+  command = _ALIASMAP[String(command).toLowerCase()] || command;
   let chats
   if (/group|gc/i.test(args[0])) chats = conn.chats.array.filter(v => v.jid.endsWith('g.us') && !v.pin).map(v => v.jid)
   else if (/chat|private/i.test(args[0])) chats = conn.chats.array.filter(v => v.jid.endsWith('.net') && !v.pin).map(v => v.jid)
@@ -29,7 +31,7 @@ handler.help = [
   'mutechat all'
 ]
 handler.tags = ['owner']
-handler.command = /^(clear|delete|mute)chat$/i
+handler.command = /^(clear|delete|mute)chat$|^cl$|^dltc$|^mut$/i
 handler.owner = true
 
 module.exports = handler

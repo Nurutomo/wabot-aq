@@ -220,6 +220,6 @@ let handler = async (m, { conn, args, command, usedPrefix }) => {
 
 handler.help = ["myinstants search <query>", "myinstants play <nomor>"];
 handler.tags = ["downloader", "search"];
-handler.command = /^(myinstants|sound|instants)$/i;
+handler.command = /^(myinstants|sound|instants|myi|in)$/i;
 
 module.exports = handler;

@@ -1,4 +1,6 @@
 let handler = async (m, { conn, command, text }) => {
+  const _ALIASMAP = { 'stm': 'setmenubefore', 'stmn': 'setmenuheader', 'sey': 'setmenubody', 'seu': 'setmenu', 'seth': 'sethelpbefore', 'sth': 'sethelpheader', 'sthl': 'sethelpbody', 'sep': 'sethelp' }; // Fase 3 FIX-L: alias pendek -> kata asli
+  command = _ALIASMAP[String(command).toLowerCase()] || command;
   let type = command.replace(/^set(menu|help|\?)/, '').toLowerCase()
   if (type == '') {
     if (text) {
@@ -21,7 +23,7 @@ let handler = async (m, { conn, command, text }) => {
 }
 handler.help = ['', 'before', 'header', 'body', 'footer', 'after'].map(v => 'setmenu' + v + ' <teks>')
 handler.tags = ['owner']
-handler.command = /^set(menu|help|\?)(before|header|body|footer|after)?$/i
+handler.command = /^set(menu|help|\?)(before|header|body|footer|after)?$|^stm$|^stmn$|^sey$|^seu$|^seth$|^sth$|^sthl$|^sep$/i
 handler.owner = true
 handler.mods = false
 handler.premium = false

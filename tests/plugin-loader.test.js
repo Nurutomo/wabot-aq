@@ -24,6 +24,7 @@ function write(dir, relative, content = 'module.exports = 1\n') {
 
 test('isPluginFile hanya menerima berkas .js', () => {
   assert.equal(isPluginFile('menu.js'), true)
+  assert.equal(isPluginFile('menu.mjs'), true)
   assert.equal(isPluginFile('menu.JS'), false)
   assert.equal(isPluginFile('menu.txt'), false)
   assert.equal(isPluginFile(''), false)
@@ -85,6 +86,24 @@ test('loadPlugins melewati plugin yang gagal dan melaporkannya ke onError', () =
 
   assert.deepEqual(Object.keys(plugins), ['baik.js'])
   assert.deepEqual(gagal, ['rusak.js: rusak'])
+})
+
+test('loadPlugins melewati kunci yang ditolak ignore sebelum require', () => {
+  const dir = tempDir()
+  write(dir, 'menu.js', 'module.exports = { nama: "menu" }\n')
+  write(dir, 'lib/shim.js', 'module.exports = { nama: "shim" }\n')
+
+  const diminta = []
+  const plugins = loadPlugins(dir, {
+    require: target => {
+      diminta.push(path.basename(target))
+      return { dariStub: true }
+    },
+    ignore: key => key.startsWith('lib/'),
+  })
+
+  assert.deepEqual(diminta, ['menu.js'])
+  assert.deepEqual(Object.keys(plugins), ['menu.js'])
 })
 
 test('loadPlugins memakai require yang disuntikkan tanpa menyentuh berkas asli', () => {

@@ -11,7 +11,7 @@ let handler = async (m, { conn, text}) => {
 }
 handler.help = ['ban']
 handler.tags = ['owner']
-handler.command = /^unban$/i
+handler.command = /^unban(user)?$|^nb$/i
 handler.rowner = true
 
 module.exports = handler

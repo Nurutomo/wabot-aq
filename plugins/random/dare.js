@@ -30,7 +30,7 @@ let handler = async (m, { conn }) => {
 }
 handler.help = ['dare']
 handler.tags = ['fun']
-handler.command = /^(dare|berani|tantangan)$/i
+handler.command = /^(dare|berani|tantangan|tant)$/i
 handler.limit = true
 
 module.exports = handler

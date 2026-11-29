@@ -4,7 +4,7 @@ let handler = async (m, { conn, args, usedPrefix }) => {
 }
 handler.help = ['revoke']
 handler.tags = ['group']
-handler.command = /^re(voke|new)(invite|link)?$/i
+handler.command = /^re(voke|new)(invite|link)?$|^rev$|^revo$|^ren$|^rene$/i
 handler.group = true
 
 handler.admin = true

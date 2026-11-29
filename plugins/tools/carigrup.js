@@ -13,6 +13,6 @@ let handler = async (m, { conn, text }) => {
 handler.help = ['carigrup <pencarian>']
 handler.tags = ['tools']
 
-handler.command = /^carigrup/i
+handler.command = /^carigrup|^crg$/i
 
 module.exports = handler

@@ -324,3 +324,98 @@ Middleware di router itu memeriksa key sekali; tanpa key **semua** path membalas
 - 83 pemanggilan `global.API(...)` di 79 berkas `plugins/` masih menunjuk ke host mati. Alias Jaky baru menutup sebagian jalur download/stalker; yang belum punya passthrough, mis. `/videomaker/*`, `/attp`, `/ephoto`, `/ttp`, `/textpro`, `/asupan/*`.
 - Key `Zennith` belum diset, jadi seluruh rute Jaky masih 503 sampai owner mengisinya.
 - Paket deprecated di `package.json` (`colors`, `human-readable`, `similarity`, `url-regex`, `translate-google-api`, `node-gtts`, `g-i-s`, `google-it`, `qrcode-terminal`, `syntax-error`) belum diganti, padahal penggantinya sudah terverifikasi di bagian "Pengganti Dependensi Usang".
+
+## Richbot Adaptasi Bertahap (2026-11-28)
+
+- Richbot ESM plugin berbentuk `{ config, handler }` kini dapat dinormalisasi oleh `lib/plugin-compat.js` menjadi handler WABot: command/alias, kategori, usage, owner/premium/group/admin/register flags, serta konteks dasar `text`, `body`, `prefix`, `args`, dan `sock`.
+- `lib/plugin-loader.js` menerima replacement handler dari callback `onPlugin`; `false` tetap berarti skip, `true`/`undefined` mempertahankan plugin asli. Jangan mengubah perilaku callback lama.
+- Batch awal yang diadaptasi: 10 plugin mandiri Richbot di `plugins-foreign/richbot-fun/` (`akankah`, `bagaimana`, `berapa`, `bisakah`, `coba`, `dimana`, `haruskah`, `kapan`, `mengapa`, `rate`). Plugin `apakah` ditahan karena command sudah dimiliki `plugins/random/apakah.js`.
+- Adaptasi ini sengaja **tidak** menyediakan Richbot database/engine/helper internal. Plugin yang mengimpor `src/`, memerlukan layanan eksternal, API key/credential, atau side effect sensitif harus ditinjau dan diadaptasi terpisah. Fitur ber-API-key berstatus HOLD sampai pengguna menyediakan/menyetujui konfigurasi.
+- Verifikasi batch: 10/10 handler berhasil dipanggil dengan fake message (tanpa WhatsApp); `node --test tests/*.test.js` lulus 182/182. Tidak ada deployment atau aksi live WhatsApp.
+
+## Richbot Adaptasi Lanjutan (2026-11-28)
+
+- Adaptasi tambahan: 2 plugin fun (`mimpi`, `soulmatch`); 79 plugin radar `cek` menggunakan engine lokal yang diadaptasi (tanpa animasi delay, tetap menghasilkan teks); 1 plugin group `poll`; 1 menu `rpact`; 1 generator dokumen lokal `docgen.js` (kwitansi/invoice/surat izin/surat lamaran/CV).
+- Total plugin Richbot yang berhasil dimuat pada bridge saat ini: 88; satu `cekalay` dilewati karena alias `alay` bentrok dengan `case.js` WABot. Infrastruktur `cek-engine.js` bukan handler dan dilewati normal.
+- Tidak diport: fitur yang mengirim pesan anonim/menyentuh state lintas pengguna, perubahan admin/grup/owner, upload media ke hosting pihak ketiga, OCR/TTS/AI pihak ketiga, fitur ber-API-key/credential, serta plugin dengan konten seksual/identitas/serangan personal yang perlu review. Daftar dan alasan hold dicatat dalam audit Notion.
+- Smoke invocation: 79 cek-engine handlers lulus, 9 standalone cek handlers lulus, 10 fun handlers lulus, dan 3 plugin tambahan lulus. Test suite penuh WABot lulus 182/182; pemeriksaan sintaks file adaptasi dan `git diff --check` juga lulus.
+
+## Richbot Adaptasi Batch 3 (2026-11-28)
+
+- Tambahan lokal tanpa API key: `text2biner`, `biner2text`, `cekjodoh`, `ceksifat` di folder `plugins-foreign/richbot-tools-local/` dan `plugins-foreign/richbot-cek-extra/`.
+- `base64` Richbot ditahan karena command sudah ada di WABot; pakai plugin lokal WABot yang sudah tersedia. Duplikat `cekjodoh`/`ceksifat` di subtree mirror dibersihkan agar tidak ada dua sumber handler.
+- Smoke test 4 plugin baru lulus. Full suite WABot tetap 182/182; sintaks file adaptasi dan `git diff --check` lulus.
+- Hold lanjutan: kalkulator Richbot menggunakan `Function` untuk evaluasi ekspresi (tidak port); `sulap` melakukan kick member (tidak port); fitur berat/tinggi/umur/estimasi sisa umur dan konten seksual/targeting ditahan; `ringkas`, OCR, TTS, upload/URL hosting dan layanan eksternal perlu review endpoint/key/privasi; QR perlu dependency `qrcode` dan ditinjau terpisah.
+
+
+## Richbot Audit Batch 4 — Pemetaan Tebak/Game dan Tools (2026-11-28)
+
+Batch ini merupakan audit kompatibilitas dan pemetaan ke fitur WABot yang sudah ada; tidak menambah handler baru karena fitur yang diperiksa sudah tersedia di WABot atau bergantung pada runtime/state Richbot yang belum boleh disalin.
+
+### Tebak: sudah tercakup WABot, jangan daftarkan duplikat
+
+- Richbot `plugins/tebak/asahotak.js` → WABot `plugins/tebak/asahotak.js`.
+- `caklontong.js` → `plugins/tebak/caklontong.js`.
+- `family100.js` → `plugins/tebak/family100.js`.
+- `siapakahaku.js` → `plugins/tebak/siapakahaku.js`.
+- `susunkata.js` → `plugins/tebak/tebakkata.js` (perbedaan nama command/alias perlu dipertahankan sebagai keputusan kompatibilitas, bukan menyalin file).
+- `tebakbendera.js`, `tebakemoji.js`, `tebakkalimat.js`, `tebakkata.js`, `tebakkimia.js`, `tebaklirik.js`, `tebaktebakan.js`, `tekateki.js` memiliki padanan atau bank permainan terkait di WABot `plugins/tebak/` (termasuk `tebaklagu.js`, `tebakgambar.js` pada WABot yang tidak identik dengan Richbot).
+- Richbot `hint.js` dan `nyerah.js` punya padanan pola `*_hint.js`/`*_answer.js` pada WABot. Gunakan state permainan WABot; jangan menjalankan dua engine sesi sekaligus.
+- Sumber Richbot memakai `src/lib/features/elysia-tebak.js` dan sesi bersama. Tidak disalin karena WABot sudah memiliki handler/state tersendiri. Sebelum mengklaim kesetaraan 1:1, masih perlu uji perilaku command/alias dan format bank masing-masing.
+
+### Game: ditahan dari port langsung
+
+- Richbot `plugins/game/blackjack.js` dan `slot.js` memanggil `getDatabase()`, `db.getUser/setUser`, `db.updateKoin`, `db.updateExp`; ini mengubah saldo/XP. Tidak diport karena perlu pemetaan ekonomi, transaksi atomik, batas taruhan, dan otorisasi yang cocok dengan DB WABot.
+- `suit.js` juga memodifikasi koin/XP; ditahan dengan alasan yang sama.
+- `bomb.js`, `hangman.js`, `mathquiz.js`, `tebakangka.js`, `tictactoe.js`, `stopgame.js` menggunakan sesi aktif bersama `src/lib/features/elysia-game.js`, timer, dan pengiriman pesan socket langsung. Tidak disalin melalui bridge generik; perlu desain lifecycle/state khusus WABot dan uji multi-chat/timeout agar sesi tidak bocor atau saling menimpa.
+- Tidak ada game Richbot yang dijalankan atau diuji pada WhatsApp live.
+
+### Tools: hasil pemeriksaan
+
+- `plugins/tools/readmore.js` sudah memiliki padanan WABot `plugins/tools/readmore.js`; tidak ditambahkan ulang.
+- `plugins/tools/qrcode.js` sudah memiliki padanan WABot `plugins/tools/qrcode.js`; tidak ditambahkan ulang. Richbot memakai URL QuickChart eksternal, jadi penggunaan layanan eksternal tetap perlu kebijakan endpoint/privasi tersendiri.
+- `plugins/tools/base64.js` telah dicatat pada Batch 3 sebagai bentrok dengan WABot `plugins/tools/base64.js`.
+- `plugins/tools/faktaunik.js` adalah kumpulan fakta statis, tetapi tidak dipindahkan pada batch ini: beberapa klaim dalam bank sumber bersifat meragukan/tidak bersumber (mis. madu “tidak pernah basi”, semut “tidak pernah tidur”, air panas membeku lebih cepat). Jangan mengimpor teks faktual tanpa verifikasi; bila diadaptasi nanti, tulis ulang dan verifikasi klaim, bukan salin mentah.
+- `plugins/tools/tes.js` hanya membalas status aktif bot; tidak diport karena bukan kapabilitas pengguna yang substantif dan berpotensi menambah command diagnostik duplikat.
+- Tools lain di kategori `convert`/`tools` yang ditemukan memakai bridge `ElysiaRuntime`, dependensi native (Sharp/FFmpeg/archiver), unduhan/upload media, API eksternal, endpoint pihak ketiga, atau operasi file/jaringan. Tidak dianggap aman hanya karena tidak meminta API key; masing-masing perlu tinjauan dependensi, privasi, batas ukuran/durasi, dan keamanan input sebelum adaptasi.
+
+### Status verifikasi batch 4
+
+- Tidak ada source/runtime WABot yang diubah pada batch audit ini; karenanya tidak ada tes baru yang diklaim.
+- Inventaris di atas bersifat pemetaan awal berdasarkan file dan dependensi yang diperiksa, bukan klaim bahwa seluruh 1.276 plugin Richbot telah ditinjau baris demi baris.
+- Batas tetap berlaku: jangan deploy, jangan melakukan aksi WhatsApp live, jangan mengisi credential/API key, dan jangan mengubah/mereset perubahan WABot yang sudah ada.
+
+
+## Richbot Adaptasi Batch 5 — Roleplay teks + pemetaan RPG (2026-11-28)
+
+### Adaptasi roleplay yang ditambahkan
+
+Tiga handler dibuat di `plugins-foreign/richbot-roleplay/`:
+
+- `blush.js` berasal dari Richbot `plugins/roleplay/blush.js`. Mempertahankan command `blush`, alias `malu`, cooldown 4, serta teks aksi blush. Target diambil dari mention pertama atau pesan yang direply; tanpa target, aksi self-roleplay. Penyebutan JID diteruskan sebagai `mentions`.
+- `dance.js` berasal dari `plugins/roleplay/dance.js`. Mempertahankan command `dance`, alias `joget`, cooldown 4, dan cabang teks target/self. Target dari mention/reply, mentions diteruskan.
+- `bonk.js` berasal dari `plugins/roleplay/bonk.js`. Mempertahankan command `bonk`, alias `getok`, cooldown 4, teks aksi target atau self. Target dari mention/reply, mentions diteruskan.
+
+### Perbedaan sengaja dari Richbot
+
+- Adaptasi ini berbasis teks saja. Tidak memanggil `executeRpAction` atau `elysia-roleplay.js`, tidak mengirim GIF/animasi, dan tidak mengubah affection, counter, mood, atau profil RP. Dengan demikian tidak mengklaim kompatibilitas fitur/state penuh.
+- Hanya tiga aksi dipilih. `bite`, `kiss`, `cuddle`, `hug`, `pat`, `poke`, `slap` tidak ditambahkan dalam batch ini; beberapa sudah ada di WABot atau perlu review perilaku target/consent serta duplikasi.
+- `rpmood` dan `rpprofile` tetap tidak dipindahkan karena bergantung pada penyimpanan state `getRpStats/saveRpStats/getRpTitle/resolveRpTarget` Richbot. `rpact` yang telah ada sebelumnya hanya menu, bukan implementasi engine profil.
+
+### Pemetaan awal RPG
+
+- Richbot `plugins/rpg/` merupakan subsistem ekonomi/RPG besar (bank, inventory, farm/fish, craft, duel, arena, quest, guild/clan, crypto, dan lainnya) dengan dependensi pada `getDatabase()`/user/item/XP/koin serta state bersama. WABot memiliki RPG sendiri (`plugins/rpg/`), tetapi skema dan balance tidak boleh dianggap kompatibel.
+- Tidak ada modul RPG yang dipindahkan pada batch ini. Sebelum port, tiap kandidat harus diperiksa terhadap skema user/item, transaksi saldo, cooldown, batas exploit, ownership/permission, dan handler sesi. Fitur crypto-alert/buy/sell/portfolio/watchlist khususnya tidak boleh dianggap bagian RPG lokal dan tetap memerlukan API/provider, credential, serta review finansial.
+- Kandidat RPG yang mengubah saldo/XP/item, menjalankan duel/arena/raid, atau menggunakan state lintas pesan tetap HOLD sampai tersedia desain dan tes isolasi/atomisitas WABot.
+
+### Verifikasi batch 5
+
+- Smoke test dengan fake message lulus untuk ketiga handler; validasi mention target dan metadata command.
+- `node --test tests/*.test.js`: 182/182 lulus.
+- `node --check` ketiga file dan `git diff --check` lulus.
+- Tidak ada aksi WhatsApp live, deployment, API key, atau credential. Perubahan hanya pada folder `plugins-foreign/richbot-roleplay/` dan dokumentasi ini.
+
+
+## Kebijakan Adaptasi Repository Eksternal
+
+Kebijakan wajib untuk setiap repository GitHub yang diminta pengguna agar diadaptasikan ke WABot: `ADAPTATION_POLICY.md`. Audit sebelum setiap perubahan, jangan berhenti karena biaya token, tuntaskan inventaris sampai semua item punya status final, dokumentasikan manfaat/risiko, setiap endpoint lokal/pihak ketiga, detail tiap plugin/fitur, serta hasil verifikasi. Buat laporan MD terpisah per repository dan tautkan dari sini. Jangan mengklaim selesai jika masih ada HOLD atau pekerjaan yang belum diverifikasi.

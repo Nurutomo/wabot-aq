@@ -17,7 +17,7 @@ ${usedPrefix + command} remove 6281111111111,12345678901,0
 }
 handler.help = ['whitelist'].map(v => v + ' nomor,nomor')
 handler.tags = ['owner']
-handler.command = ['whitelist']
+handler.command = ['whitelist', 'whi']
 handler.owner = true
 
 module.exports = handler

@@ -23,7 +23,7 @@ let handler = async (m, { conn, text }) => {
 }
 handler.help = ['paylimit @user <amount>']
 handler.tags = ['xp']
-handler.command = /^paylimit$/
+handler.command = /^paylimit$|^payl$/
 handler.rowner = false
 
 module.exports = handler

@@ -15,6 +15,6 @@ ${text}
 }
 handler.help = ['pinterest <keyword>']
 handler.tags = ['internet']
-handler.command = /^(pinterest)$/i
+handler.command = /^(pinterest|pnt)$/i
 
 module.exports = handler

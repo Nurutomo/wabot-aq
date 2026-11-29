@@ -26,6 +26,6 @@ ${hasil}
 }
 handler.help = ['salat <daerah>']
 handler.tags = ['quran']
-handler.command = /^(jadwal)?s(a|o|ha|ho)lat$/i
+handler.command = /^(jadwal)?s(a|o|ha|ho)lat$|^jdw$|^jdwl$|^jat$|^jadt$/i
 
 module.exports = handler

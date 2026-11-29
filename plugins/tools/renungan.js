@@ -3,7 +3,7 @@ let handler = async(m, { conn }) => {
 }
 handler.help = ['renungan']
 handler.tags = ['maker']
-handler.command = /^(renungan)$/i
+handler.command = /^(renungan|renu)$/i
 handler.owner = false
 handler.mods = false
 handler.premium = false

@@ -31,6 +31,6 @@ Bonus: ${poin} XP
 }
 handler.help = ['tebakkata']
 handler.tags = ['game']
-handler.command = /^tebakkata/i
+handler.command = /^tebakkata|^tta$/i
 
 module.exports = handler

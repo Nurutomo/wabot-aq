@@ -10,6 +10,6 @@ let handler = async (m, { conn, text }) => {
 handler.help = ['ytcomment <comment>']
 handler.tags = ['maker']
 
-handler.command = /^(ytcomment)$/i
+handler.command = /^(ytcomment|ytc)$/i
 
 module.exports = handler

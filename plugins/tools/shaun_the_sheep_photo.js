@@ -10,6 +10,6 @@ let handler = async (m) => {
 handler.help = ['shaunthesheep']
 handler.tags = ['videomaker']
 
-handler.command = /^shaunthesheep$/i
+handler.command = /^shaunthesheep$|^shau$/i
 
 module.exports = handler

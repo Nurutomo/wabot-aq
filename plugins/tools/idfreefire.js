@@ -7,6 +7,6 @@ let handler = async (m, { args }) => {
 }
 handler.help = ['epep'].map(v => v + ' <id>')
 handler.tags = ['internet']
-handler.command = /^(freefire|epep)$/i
+handler.command = /^(freefire|epep|fre)$/i
 
 module.exports = handler

@@ -37,7 +37,7 @@ let handler = async (m, { conn }) => {
 }
 handler.help = ['truth']
 handler.tags = ['fun']
-handler.command = /^(truth|kebenaran|kejujuran)$/i
+handler.command = /^(truth|kebenaran|kejujuran|ke|kej)$/i
 handler.limit = true
 
 module.exports = handler

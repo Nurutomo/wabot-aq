@@ -10,7 +10,7 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
 }
 handler.help = ['kodepos <kota>']
 handler.tags = ['tools']
-handler.command = /^kodepos$/i
+handler.command = /^kodepos$|^kod$/i
 
 handler.limit = true
 

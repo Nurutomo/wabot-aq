@@ -11,7 +11,7 @@ let handler = async (m, { conn, text }) => {
 }
 handler.help = ['setbotbio']
 handler.tags = ['owner']
-handler.command = /^(setbotbio)$/i
+handler.command = /^(setbotbio|setb)$/i
 handler.owner = true
 
 module.exports = handler

@@ -30,7 +30,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 }
 handler.help = ['gitclone <url>']
 handler.tags = ['download']
-handler.command = /gitclone/i
+handler.command = /gitclone|^git$/i
 
 handler.limit = true
 

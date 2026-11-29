@@ -1,3 +1,8 @@
+// Stage 5 Batch A (2026-11-29): alias prem/premium/premiumlist ditambahkan —
+// sumber ShiraoriBOT-V3 listprem.js TIDAK dipasang sebagai file sendiri (duplikat
+// fitur + baca store asing src/premium.json yang kosong di target + flag
+// handler.owner=false sehingga siapa pun bisa list premium); alias ini memakai
+// satu-satunya jalur listprem target (global.prems, owner-only).
 /*
    Silahkan Di Pakek
    Tapi Bantu Rapihin :v
@@ -11,7 +16,7 @@ let handler = async (m, { conn }) => {
 }
 handler.help = ['premlist']
 handler.tags = ['owner']
-handler.command = /^(listprem|premlist)$/i
+handler.command = /^(listprem|premlist|prem|premium|premiumlist|lem|pre|prm|prmm)$/i
 handler.owner = true
 
 module.exports = handler

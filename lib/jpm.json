@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "running": false,
+  "target": "all",
+  "interval": 3600000,
+  "intervalLabel": "1 jam",
+  "jobs": [],
+  "blacklist": [],
+  "autoBlacklist": [],
+  "delay": 5000
+}

@@ -10,6 +10,6 @@ let text = args.slice(1).join(' ')
 handler.help = ['itssostupid', 'iss', 'stupid']
 handler.tags = ['maker']
 
-handler.command = /^(itssostupid|iss|stupid)$/i
+handler.command = /^(itssostupid|iss|stupid|it)$/i
 
 module.exports = handler

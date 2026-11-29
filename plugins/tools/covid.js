@@ -22,6 +22,6 @@ Last Update : ${new Date(json.updated).toLocaleString('id-ID')}
 }
 handler.help = ['covid'].map(v => v + ' <negara>')
 handler.tags = ['internet']
-handler.command = /^(corona|covid|covid19)$/i
+handler.command = /^(corona|covid|covid19|cov)$/i
 //susu
 module.exports = handler

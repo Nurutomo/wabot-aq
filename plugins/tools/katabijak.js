@@ -39,6 +39,6 @@ https://neoxr-api.herokuapp.com/docs`
 }
 handler.help = ['katabijak'].map(v => v + ' <opsi>')
 handler.tags = ['internet']
-handler.command = /^(katabijak|jagokata)$/i
+handler.command = /^(katabijak|jagokata|ktb|jag)$/i
 
 module.exports = handler

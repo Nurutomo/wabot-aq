@@ -8,7 +8,7 @@ let handler  = async (m, { conn }) => {
 }
 handler.help = ['debounce' + (process.send ? '' : ' (Not working)')]
 handler.tags = ['host']
-handler.command = /^debounce$/i
+handler.command = /^debounce$|^deb$/i
 handler.owner = true
 handler.mods = false
 handler.premium = false

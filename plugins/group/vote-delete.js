@@ -10,6 +10,6 @@ let handler = async (m, { conn, usedPrefix, isAdmin, isOwner }) => {
 }
 handler.help = ['hapusvote']
 handler.tags = ['vote']
-handler.command = /^(delete|hapus|-)vote$/i
+handler.command = /^(delete|hapus|-)vote$|^dlt$|^hpsv$/i
 
 module.exports = handler

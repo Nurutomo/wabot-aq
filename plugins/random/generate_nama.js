@@ -33,7 +33,7 @@ function handler(m, { text }) {
 }
 handler.help = ['Namaninja <teks>']
 handler.tags = ['fun']
-handler.command =  /^(namaninja|namae)$/i
+handler.command =  /^(namaninja|namae|nama)$/i
 handler.owner = false
 handler.mods = false
 handler.premium = false

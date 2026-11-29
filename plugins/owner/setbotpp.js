@@ -16,7 +16,7 @@ let handler = async (m, { conn, args }) => {
     }
 }
 handler.help = ['setbotpp']
-handler.command = /^(setbotpp)$/i
+handler.command = /^(setbotpp|stbt)$/i
 handler.owner = true
 
 module.exports = handler

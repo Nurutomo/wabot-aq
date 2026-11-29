@@ -13,7 +13,7 @@ let handler = async (m) => {
 
 handler.help = ['Delwarn @user']
 handler.tags = ['group']
-handler.command = /^delwarn$/i
+handler.command = /^delwarn$|^delw$/i
 
 handler.group = true
 handler.admin = true

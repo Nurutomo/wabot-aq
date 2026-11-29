@@ -25,6 +25,9 @@ module.exports = {
     let m = chatUpdate.messages.all()[0]
     try {
       simple.smsg(this, m)
+      // Rekam pesan view-once (media) agar .rvo bisa membukanya — kutipan
+      // WhatsApp tidak membawa medianya (lihat lib/viewonce-cache.js).
+      try { require('./lib/viewonce-cache').record(m) } catch {}
       switch (m.mtype) {
         case MessageType.image:
         case MessageType.video:
@@ -55,6 +58,31 @@ module.exports = {
           if (!isNumber(user.level)) user.level = 0
           if (!user.role) user.role = 'Beginner'
           if (!('autolevelup' in user)) user.autolevelup = false
+          if (!isNumber(user.money)) user.money = 0
+          if (!isNumber(user.healt)) user.healt = 100
+          if (!isNumber(user.potion)) user.potion = 0
+          if (!isNumber(user.diamond)) user.diamond = 0
+          if (!isNumber(user.common)) user.common = 0
+          if (!isNumber(user.uncommon)) user.uncommon = 0
+          if (!isNumber(user.mythic)) user.mythic = 0
+          if (!isNumber(user.legendary)) user.legendary = 0
+          if (!isNumber(user.pet)) user.pet = 0
+          if (!isNumber(user.sampah)) user.sampah = 0
+          if (!isNumber(user.armor)) user.armor = 0
+          if (!isNumber(user.kucing)) user.kucing = 0
+          if (!isNumber(user.kuda)) user.kuda = 0
+          if (!isNumber(user.rubah)) user.rubah = 0
+          if (!isNumber(user.anakkucing)) user.anakkucing = 0
+          if (!isNumber(user.anakkuda)) user.anakkuda = 0
+          if (!isNumber(user.anakrubah)) user.anakrubah = 0
+          if (!isNumber(user.makananpet)) user.makananpet = 0
+          if (!isNumber(user.kucinglastclaim)) user.kucinglastclaim = 0
+          if (!isNumber(user.kudalastclaim)) user.kudalastclaim = 0
+          if (!isNumber(user.rubahlastclaim)) user.rubahlastclaim = 0
+          if (!isNumber(user.lastadventure)) user.lastadventure = 0
+          if (!isNumber(user.lastweekly)) user.lastweekly = 0
+          if (!isNumber(user.lastmonthly)) user.lastmonthly = 0
+          if (!isNumber(user.warn)) user.warn = 0
         } else global.db.data.users[m.sender] = {
           exp: 0,
           limit: 10,
@@ -70,6 +98,31 @@ module.exports = {
           level: 0,
           role: 'Beginner',
           autolevelup: false,
+          money: 0,
+          healt: 100,
+          potion: 0,
+          diamond: 0,
+          common: 0,
+          uncommon: 0,
+          mythic: 0,
+          legendary: 0,
+          pet: 0,
+          sampah: 0,
+          armor: 0,
+          kucing: 0,
+          kuda: 0,
+          rubah: 0,
+          anakkucing: 0,
+          anakkuda: 0,
+          anakrubah: 0,
+          makananpet: 0,
+          kucinglastclaim: 0,
+          kudalastclaim: 0,
+          rubahlastclaim: 0,
+          lastadventure: 0,
+          lastweekly: 0,
+          lastmonthly: 0,
+          warn: 0,
         }
 
         let chat = global.db.data.chats[m.chat]
@@ -308,11 +361,18 @@ module.exports = {
           }
           try {
             await plugin.call(this, m, extra)
+            // Stage 7 Batch B: catat pemakaian perintah untuk .topcmd/.riwayat
+            // (lib/cmdstats.js, data/cmdstats.json). try/catch supaya pencatatan
+            // tidak pernah mengganggu dispatch perintah.
+            try { require('./lib/cmdstats').hit(command, m.sender) } catch {}
             if (!isPrems) m.limit = m.limit || plugin.limit || false
           } catch (e) {
             // Error occured
             m.error = e
             console.error(e)
+            // Simpan ke logs/user-errors.jsonl untuk diperbaiki AI
+            // (lib/error-log.js; tidak pernah throw, tidak mengganggu balasan).
+            try { require('./lib/error-log').logUserError({ stage: 'command', command, text, sender: m.sender, chat: m.chat, plugin: m.plugin || name, error: e }) } catch {}
             if (e) {
               let text = util.format(e.message ? e.message : e)
               for (let key of Object.values(global.APIKeys))

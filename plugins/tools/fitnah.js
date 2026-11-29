@@ -17,7 +17,7 @@ let handler = async (m, { conn, text }) => {
     }
   })
 }
-handler.command = /^(fitnah|fakereply)$/
+handler.command = /^(fitnah|fakereply|fkr)$/
 
 module.exports = handler
 

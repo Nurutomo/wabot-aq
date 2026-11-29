@@ -14,7 +14,7 @@ let handler = async (m, { conn, text }) => {
 //BY RIZXYU
 handler.help = ['delsesittt']
 handler.tags = ['game']
-handler.command = /^(delsesittt|dellsesitt)$/i
+handler.command = /^(delsesittt|dellsesitt|de|dell)$/i
 handler.limit = true
 
 handler.register = true

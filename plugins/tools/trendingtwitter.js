@@ -9,6 +9,6 @@ let handler = async (m, { text }) => {
 }
 handler.help = ['trendtwit', 'trendingtwitter']
 handler.tags = ['internet']
-handler.command = /^(trend(twit|ingtwitter))$/i
+handler.command = /^(trend(twit|ingtwitter)|tre|tren)$/i
 
 module.exports = handler

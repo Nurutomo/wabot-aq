@@ -34,7 +34,7 @@ ${res.desc}` : '*Tidak ada Deskripsi*'}
 handler.help = ['inspect <chat.whatsapp.com>']
 handler.tags = ['tools']
 
-handler.command = /^inspect$/i
+handler.command = /^inspect$|^insp$/i
 
 module.exports = handler
 

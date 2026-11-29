@@ -10,7 +10,7 @@ ${users.map(v => 'wa.me/' + v.replace(/[^0-9]/g, '') + `?text=${usedPrefix}menu`
 }
 handler.help = ['broadcastjadibot', 'bcbot'].map(v => v + ' <teks>')
 handler.tags = ['host']
-handler.command = /^(broadcast|bc)(jadi)?bot$/i
+handler.command = /^(broadcast|bc)(jadi)?bot$|^brt$|^brot$|^bcj$/i
 handler.owner = true
 handler.mods = false
 handler.premium = false

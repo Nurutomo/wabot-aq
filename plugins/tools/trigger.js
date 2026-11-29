@@ -16,6 +16,6 @@ let handler = async (m, { conn }) => {
 handler.help = ['trigger']
 handler.tags = ['maker']
 
-handler.command = /^(trigger)$/i
+handler.command = /^(trigger|trg)$/i
 
 module.exports = handler

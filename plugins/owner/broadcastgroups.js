@@ -8,7 +8,7 @@ let handler  = async (m, { conn, text }) => {
 }
 handler.help = ['broadcastgroup','bcgc'].map(v => v + ' <teks>')
 handler.tags = ['owner']
-handler.command = /^(broadcast|bc)(group|grup|gc)$/i
+handler.command = /^(broadcast|bc)(group|grup|gc)$|^broa$|^brd$|^brdc$|^bcg$/i
 handler.owner = true
 handler.mods = false
 handler.premium = false

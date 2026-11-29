@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Tetris</title>
+<style>
+  body { margin: 0; background: #101018; color: #eee; font-family: sans-serif; text-align: center; }
+  canvas { background: #000; display: block; margin: 0 auto; touch-action: none; }
+  #info { padding: 8px; }
+  button { padding: 10px 16px; font-size: 18px; margin: 2px; }
+</style>
+</head>
+<body>
+<canvas id="g" width="240" height="400"></canvas>
+<div id="info">Skor: <b id="score">0</b> · Baris: <b id="lines">0</b> · Rekor: <b id="best">0</b></div>
+<div>
+  <button id="left">◀</button>
+  <button id="rot">⟳</button>
+  <button id="right">▶</button>
+  <button id="down">⤓</button>
+</div>
+<button id="btn">Mulai</button>
+<script>
+const cv = document.getElementById('g'), ctx = cv.getContext('2d');
+const COLS = 10, ROWS = 20, S = 24;
+const SHAPES = [
+  [[1,1,1,1]], [[1,1],[1,1]], [[0,1,0],[1,1,1]], [[1,0,0],[1,1,1]],
+  [[0,0,1],[1,1,1]], [[1,1,0],[0,1,1]], [[0,1,1],[1,1,0]]
+];
+const COLORS = ['#0ff', '#ff0', '#f0f', '#f80', '#08f', '#0f0', '#f00'];
+let grid, cur, cx, cy, ci, score, lines, timer, running;
+let best = +(localStorage.getItem('tetris-best') || 0);
+document.getElementById('best').textContent = best;
+function newGrid() { return Array.from({ length: ROWS }, () => Array(COLS).fill(0)); }
+function spawn() {
+  ci = Math.floor(Math.random() * SHAPES.length);
+  cur = SHAPES[ci].map(r => [...r]); cx = 3; cy = 0;
+  if (collide(cx, cy, cur)) return over();
+}
+function collide(x, y, shape) {
+  for (let r = 0; r < shape.length; r++) for (let c = 0; c < shape[r].length; c++) {
+    if (!shape[r][c]) continue;
+    const gx = x + c, gy = y + r;
+    if (gx < 0 || gx >= COLS || gy >= ROWS || (gy >= 0 && grid[gy][gx])) return true;
+  }
+  return false;
+}
+function merge() {
+  cur.forEach((row, r) => row.forEach((v, c) => { if (v && cy + r >= 0) grid[cy + r][cx + c] = ci + 1; }));
+  let cleared = 0;
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (grid[r].every(v => v)) { grid.splice(r, 1); grid.unshift(Array(COLS).fill(0)); cleared++; r++; }
+  }
+  if (cleared) { lines += cleared; score += [0, 100, 300, 500, 800][cleared]; document.getElementById('score').textContent = score; document.getElementById('lines').textContent = lines; }
+}
+function draw() {
+  ctx.clearRect(0, 0, 240, 400);
+  grid.forEach((row, r) => row.forEach((v, c) => { if (v) { ctx.fillStyle = COLORS[v - 1]; ctx.fillRect(c * S + 1, r * S + 1, S - 2, S - 2); } }));
+  cur.forEach((row, r) => row.forEach((v, c) => { if (v) { ctx.fillStyle = COLORS[ci]; ctx.fillRect((cx + c) * S + 1, (cy + r) * S + 1, S - 2, S - 2); } }));
+}
+function step() { if (!collide(cx, cy + 1, cur)) cy++; else { merge(); spawn(); } draw(); }
+function rot() { const n = cur[0].map((_, i) => cur.map(r => r[i]).reverse()); if (!collide(cx, cy, n)) cur = n; draw(); }
+function over() { running = false; clearInterval(timer); if (score > best) { best = score; localStorage.setItem('tetris-best', best); document.getElementById('best').textContent = best; } ctx.fillStyle = '#ff5'; ctx.font = 'bold 20px sans-serif'; ctx.fillText('GAME OVER', 70, 200); }
+document.getElementById('left').onclick = () => { if (!collide(cx - 1, cy, cur)) cx--; draw(); };
+document.getElementById('right').onclick = () => { if (!collide(cx + 1, cy, cur)) cx++; draw(); };
+document.getElementById('down').onclick = step;
+document.getElementById('rot').onclick = rot;
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') document.getElementById('left').onclick();
+  if (e.key === 'ArrowRight') document.getElementById('right').onclick();
+  if (e.key === 'ArrowDown') step();
+  if (e.key === 'ArrowUp') rot();
+});
+document.getElementById('btn').onclick = () => { grid = newGrid(); score = 0; lines = 0; document.getElementById('score').textContent = 0; document.getElementById('lines').textContent = 0; spawn(); draw(); clearInterval(timer); running = true; timer = setInterval(step, 600); };
+grid = newGrid(); cur = SHAPES[0]; ci = 0; cx = 3; cy = 0;
+ctx.fillStyle = '#fff'; ctx.font = 'bold 18px sans-serif'; ctx.fillText('TETRIS — tekan Mulai', 45, 200);
+</script>
+</body>
+</html>

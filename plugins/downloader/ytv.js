@@ -1,4 +1,8 @@
-let limit = 30
+// limit dihapus 2026-11-29 atas permintaan owner: file selalu dikirim, tanpa batas ukuran
+// H.264 otomatis 2026-11-29: lib/y2mate.js mengembalikan `file` (path lokal
+// hasil transcode AV1→H.264) bila video sumber bukan h264; file temp
+// dihapus setelah terkirim (finally) agar tidak menumpuk di /tmp.
+let fs = require('fs')
 let fetch = require('node-fetch')
 const { servers, ytv } = require('../../lib/y2mate')
 let handler = async (m, { conn, args, isPrems, isOwner }) => {
@@ -15,8 +19,8 @@ let handler = async (m, { conn, args, isPrems, isOwner }) => {
     if (!args || !args[0]) throw 'Uhm... urlnya mana?'
     let chat = global.db.data.chats[m.chat]
     let server = (args[1] || servers[0]).toLowerCase()
-    let { dl_link, thumb, title, filesize, filesizeF} = await ytv(args[0], servers.includes(server) ? server : servers[0])
-    let isLimit = (isPrems || isOwner ? 99 : limit) * 1024 < filesize
+    let { dl_link, file, thumb, title, filesize, filesizeF} = await ytv(args[0], servers.includes(server) ? server : servers[0])
+    let isLimit = false // limit dihapus 2026-11-29 atas permintaan owner
     await conn.sendFile(m.chat, thumb, 'thumbnail.jpg', `
 *Title:* ${title}
 *Filesize:* ${filesizeF}
@@ -25,13 +29,17 @@ let handler = async (m, { conn, args, isPrems, isOwner }) => {
     let _thumb = {}
     try { _thumb = { thumbnail: await (await fetch(thumb)).buffer() } }
     catch (e) { }
-    if (!isLimit) await conn.sendFile(m.chat, dl_link, title + '.mp4', `
+    try {
+      if (!isLimit) await conn.sendFile(m.chat, file || dl_link, title + '.mp4', `
 *Title:* ${title}
 *Filesize:* ${filesizeF}
 `.trim(), m, false, {
     ..._thumb,
     asDocument: chat.useDocument
   })
+    } finally {
+      if (file) { try { fs.unlinkSync(file) } catch {} }
+    }
     await react('✅')
   } catch (e) {
     await react('❌')

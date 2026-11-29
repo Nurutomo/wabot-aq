@@ -35,7 +35,7 @@ ${effects.map(effect => `_> ${effect}_`).join('\n')}
 
 handler.help = ['stickfilter (caption|reply media)']
 handler.tags = ['sticker']
-handler.command = /^(stickfilter)$/i
+handler.command = /^(stickfilter|stck)$/i
 handler.limit = true
 handler.group = false
 handler.register = true

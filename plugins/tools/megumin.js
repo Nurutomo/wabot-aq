@@ -13,6 +13,6 @@ let handler = async(m, { conn }) => {
 }
 handler.help = ['megumin']
 handler.tags = ['internet']
-handler.command = /^(megumin)$/i
+handler.command = /^(megumin|meg)$/i
 //ftwrr
 module.exports = handler

@@ -12,7 +12,7 @@ let handler = async (m, { conn }) => {
 }
 handler.help = ['wallpaperanime']
 handler.tags = ['internet']
-handler.command = /^(wallpaper|wp)anime$/i
+handler.command = /^(wallpaper|wp)anime$|^wal$|^wp$/i
 handler.limit = true
 
 module.exports = handler

@@ -16,6 +16,6 @@ let handler = async (m) => {
 
 handler.help = ['getexif']
 handler.tags = ['sticker']
-handler.command = ['getexif']
+handler.command = ['getexif', 'gete']
 
 module.exports = handler

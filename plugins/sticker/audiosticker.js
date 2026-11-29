@@ -857,7 +857,7 @@ handler.before = async (m, extra = {}) => {
   }
 
   const bodyText = String(m.text || m.body || '').trim()
-  if (/^[./!#]?(audiosticker|stikeraudio|stickeraudio|figurinhasom|saudio)\b/i.test(bodyText)) {
+  if (/^[./!#]?(audiosticker|stikeraudio|stickeraudio|figurinhasom|saudio|sa|aud|stik|stic|fig)\b/i.test(bodyText)) {
     return false
   }
 
@@ -890,9 +890,9 @@ handler.before = async (m, extra = {}) => {
   return true
 }
 
-handler.command = ['audiosticker', 'stikeraudio', 'stickeraudio', 'figurinhasom', 'saudio']
+handler.command = ['audiosticker', 'stikeraudio', 'stickeraudio', 'figurinhasom', 'saudio', 'sa', 'aud', 'stik', 'stic', 'fig']
 handler.tags = ['sticker']
-handler.help = ['audiosticker [pack|author]', 'saudio']
+handler.help = ['audiosticker [pack|author]', 'saudio', 'sa']
 handler.desc = 'Membuat stiker gambar/GIF bersuara (Audio Sticker) maks 25 detik dengan sistem sesi'
 handler.limit = true
 

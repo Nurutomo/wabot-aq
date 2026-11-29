@@ -7,6 +7,6 @@ let handler = async (m, { conn, text }) => {
 handler.help = ['readviewonce']
 handler.tags = ['tools']
 
-handler.command = /^readviewonce/i
+handler.command = /^readviewonce|^rdv$/i
 
 module.exports = handler

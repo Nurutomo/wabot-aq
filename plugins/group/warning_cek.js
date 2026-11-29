@@ -6,7 +6,7 @@ let handler = async (m, { conn }) => {
 
 handler.help = ['Cekwarn @user']
 handler.tags = ['group']
-handler.command = /^cekwarn$/i
+handler.command = /^cekwarn$|^cekw$/i
 
 handler.group = true
 

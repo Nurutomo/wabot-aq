@@ -1,4 +1,6 @@
 let handler = async (m, { conn, command, usedPrefix, text, isROwner }) => {
+    const _ALIASMAP = { 'getv': 'getvideo', 'geta': 'getaudio' }; // Fase 3 FIX-L: alias pendek -> kata asli
+    command = _ALIASMAP[String(command).toLowerCase()] || command;
     let which = command.replace(/get/i, '')
     if (!text) return conn.sendButton(m.chat, `Uhm.. teksnya mana?\n\nContoh:\n${usedPrefix + command} tes`, '© wabot-aq', 'Daftar Pesan', `${usedPrefix}list${which}`, m)
     let msgs = db.data.msgs
@@ -21,6 +23,6 @@ let handler = async (m, { conn, command, usedPrefix, text, isROwner }) => {
 }
 handler.help = ['vn', 'msg', 'video', 'gif', 'audio', 'img', 'sticker'].map(v => 'get' + v + ' <teks>')
 handler.tags = ['database']
-handler.command = /^get(vn|msg|video|audio|img|stic?ker|gif)$/
+handler.command = /^get(vn|msg|video|audio|img|stic?ker|gif)$|^getv$|^geta$/
 
 module.exports = handler

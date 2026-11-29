@@ -24,6 +24,6 @@ let handler = async (m, { text, usedPrefix, command }) => {
 }
 handler.help = ['alkitab'].map(v => v + ' <pencarian>')
 handler.tags = ['internet']
-handler.command = /^(alkitab)$/i
+handler.command = /^(alkitab|al)$/i
 
 module.exports = handler

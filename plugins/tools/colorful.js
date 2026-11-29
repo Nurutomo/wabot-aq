@@ -6,6 +6,6 @@ let handler = async (m, { conn, text }) => {
 handler.help = ['colorful'].map((v) => v + " <text>")
 handler.tags = ['videomaker']
 
-handler.command = /^colorful$/i
+handler.command = /^colorful$|^col$/i
 
 module.exports = handler

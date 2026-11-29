@@ -6,7 +6,7 @@ let handler = async (m, { conn, args, usedPrefix, command }) => {
 
 handler.help = ['Setname <text>']
 handler.tags = ['group']
-handler.command = /^setname$/i
+handler.command = /^setname$|^setn$/i
 handler.owner = false
 handler.mods = false
 handler.premium = false

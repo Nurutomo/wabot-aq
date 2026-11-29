@@ -1,4 +1,4 @@
-let limit = 30
+// limit dihapus 2026-11-29 atas permintaan owner: file selalu dikirim, tanpa batas ukuran
 const { servers, yta } = require('../../lib/y2mate')
 let handler = async (m, { conn, args, isPrems, isOwner }) => {
   const react = async (emoji) => {
@@ -15,7 +15,7 @@ let handler = async (m, { conn, args, isPrems, isOwner }) => {
     let chat = global.db.data.chats[m.chat]
     let server = (args[1] || servers[0]).toLowerCase()
     let { dl_link, thumb, title, filesize, filesizeF} = await yta(args[0], servers.includes(server) ? server : servers[0])
-    let isLimit = (isPrems || isOwner ? 99 : limit) * 1024 < filesize
+    let isLimit = false // limit dihapus 2026-11-29 atas permintaan owner
     await conn.sendFile(m.chat, thumb, 'thumbnail.jpg', `
 *Title:* ${title}
 *Filesize:* ${filesizeF}

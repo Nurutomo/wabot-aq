@@ -25,7 +25,7 @@ let handler = async (m, { conn, text, command, usedPrefix }) => {
 }
 handler.help = ['ctrigger <text>']
 handler.tags = ['sticker']
-handler.command = /^(custom|c)trigger$/i
+handler.command = /^(custom|c)trigger$|^cu$|^ctr$/i
 handler.limit = true
 //MADEbyAnshul
 module.exports = handler
