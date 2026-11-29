@@ -2,6 +2,8 @@
 
 Simple WhatsApp Bot — **fork Azaelve**, versi `2.7.0` (Baileys 7)
 
+🌐 Hub: [hub.zexs.ai.id](https://hub.zexs.ai.id/)
+
 [![Deploy](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/Azaelve/wabot-aq)
 
 > Fork ini melanjutkan [Nurutomo/wabot-aq](https://github.com/Nurutomo/wabot-aq) yang sudah tidak dirawat sejak 27 Juni 2021.
