@@ -18,6 +18,10 @@ const { parseSetupFlag, isFirstRun, runWizard, finishSetup, chooseStartAction } 
 const { runPreflight, summarizePreflight } = require('./lib/preflight')
 const { collectSystemInfo, buildStartupMessage, sendStartupReport } = require('./lib/startup-report')
 const { createProgressBar } = require('./lib/progress-bar')
+// Fitur C + wiring A: lib/update-check.js (agen A) dibungkus try/catch —
+// kalau file belum ada, wiring dilewati diam-diam, bot tetap jalan.
+let updateCheck = null
+try { updateCheck = require('./lib/update-check') } catch (e) { updateCheck = null }
 var low
 try {
   low = require('lowdb')
@@ -55,6 +59,10 @@ global.__preflightResult = null
 global.__pendingFinishSetup = null
 global.__startupReportSent = false
 global.__pluginsLoaded = false
+global.__updateCheck = null // Wiring A: hasil checkForUpdate (diisi startUpdateCheck bila outdated)
+global.__integrity = null // Fitur C1: hasil verifyManifest saat boot
+global.__safeMode = { active: false, reason: '', at: null } // Fitur C2: mode aman
+global.__secretCheck = null // Fitur C7: hasil checkSecrets saat start
 if (opts['test']) {
   global.__onboarding = Promise.resolve()
 } else {
@@ -146,6 +154,16 @@ if (opts['test']) {
     if ((summary.needFix && summary.needFix.length) || (summary.needMaintenance && summary.needMaintenance.length)) {
       console.warn('[preflight] Peringatan: ada plugin yang perlu perbaikan/maintenance. Bot tetap jalan; detail ada di laporan startup.')
     }
+    // Fitur C7: pemeriksa rahasia (config.js/.env ter-track, wa-auth/ di
+    // .gitignore). Hanya peringatan tersamar ke terminal, tidak memblokir.
+    try {
+      const { checkSecrets, formatWarning } = require('./lib/secret-check')
+      global.__secretCheck = checkSecrets({ rootDir: __dirname })
+      for (const w of global.__secretCheck.warnings || []) console.warn(formatWarning(w))
+    } catch (e) { /* secret-check tidak boleh menggagalkan start */ }
+    // Fitur C2: status preflight dibaca main.js (severe = error kritis).
+    // severe -> proses sudah exit(1) di atas; di sini hanya dicatat.
+    global.__preflightSevere = !!preflightResult.severe
   })()
 }
 
@@ -350,6 +368,9 @@ async function startConnection() {
         ownerJid,
         deadApis: global.__deadApis || [],
         workPlugins: Object.keys(global.plugins || {}),
+        // Wiring A: teruskan hasil cek update (kalau sudah ada + outdated,
+        // laporan menampilkan seksi versi baru; kalau belum ada, tidak berubah).
+        updateNotice: global.__updateCheck || undefined,
       })
       const sent = await sendStartupReport(conn, ownerJid, message)
       console.log(sent ? '[startup-report] laporan terkirim ke owner' : '[startup-report] laporan gagal terkirim (bot tetap jalan)')
@@ -372,6 +393,19 @@ if (!opts['test']) {
     else bar.log('[startup] peringatan: plugin belum termuat saat lanjut ke API lokal')
     require('./lib/localapi').start(global.localAPIPort)
     bar.advance('API lokal')
+    // Wiring A (Fitur A): cek versi terbaru — sekali saat start, lalu
+    // tiap 24 jam. Hanya GET publik ke GitHub Releases, tanpa data user.
+    // Gagal (offline/timeout) -> diam, bot tetap jalan.
+    try {
+      if (updateCheck && typeof updateCheck.startUpdateCheck === 'function') {
+        updateCheck.startUpdateCheck({
+          onOutdated: (result) => {
+            global.__updateCheck = result
+            console.warn('[update] Versi baru tersedia: ' + result.current + ' -> ' + result.latest + '. Owner bisa menjalankan .update untuk memperbarui.')
+          },
+        })
+      }
+    } catch (e) { /* update-check tidak boleh menggagalkan start */ }
     return startConnection()
   }).catch(e => {
     if (global.__startupBar) global.__startupBar.log('[wa] gagal memulai koneksi: ' + (e && e.message ? e.message : e))
@@ -379,9 +413,48 @@ if (!opts['test']) {
   })
 }
 
+// Fitur C1+C2: verifikasi integritas plugin SEBELUM dimuat.
+// Manifest tidak ada -> peringatan jelas + lanjut MODE AMAN (bukan crash).
+// Hash tidak cocok / berkas hilang / berkas baru tanpa manifest -> plugin
+// itu TIDAK dimuat + bot masuk mode aman (plugin owner diblokir sampai
+// owner menyetujui lewat .safemode off ya). Nama file dilaporkan, tanpa isi.
+let __blockedLocal = new Set()
+let __blockedForeign = new Set()
+try {
+  const { verifyManifest, loadManifest } = require('./lib/plugin-integrity')
+  const { enterSafeMode } = require('./lib/safe-mode')
+  const result = verifyManifest({ rootDir: __dirname })
+  global.__integrity = result
+  global.__integrityManifest = loadManifest({ manifestPath: path.join(__dirname, 'manifests', 'plugins.sha256') })
+  if (!result.ok) {
+    if (result.reason === 'manifest-missing') {
+      console.warn('[integritas] PERINGATAN: manifests/plugins.sha256 tidak ditemukan — lanjut dengan MODE AMAN (perintah owner diblokir). Jalankan `node scripts/gen-manifest.js` lalu restart, atau keluar lewat .safemode off ya.')
+      enterSafeMode({ rootDir: __dirname, reason: 'manifest integritas plugin tidak ditemukan' })
+    } else {
+      const shown = [...result.mismatched, ...result.missing, ...result.extra].slice(0, 10)
+      console.warn('[integritas] PERINGATAN: ' + result.mismatched.length + ' hash tidak cocok, ' + result.missing.length + ' hilang, ' + result.extra.length + ' tidak ada di manifest. Plugin berikut TIDAK dimuat: ' + shown.join(', ') + ' — bot masuk MODE AMAN.')
+      enterSafeMode({ rootDir: __dirname, reason: 'integritas plugin gagal (' + result.reason + ')' })
+    }
+  }
+  __blockedLocal = new Set(result.blockedLocal || [])
+  __blockedForeign = new Set(result.blockedForeign || [])
+} catch (e) {
+  console.warn('[integritas] pemeriksaan gagal (' + (e && e.message ? e.message : e) + ') — lanjut tanpa pemblokiran.')
+}
+// Penanda mode aman dibaca (juga dari jalan sebelumnya — mode aman hanya
+// berakhir lewat persetujuan owner, bukan karena restart).
+try { global.__safeMode = require('./lib/safe-mode').readSafeMode({ rootDir: __dirname }) } catch {}
+
 // Plugin Loader (lib/plugin-loader.js) — rekursif, kunci = path relatif
 let pluginFolder = path.join(__dirname, 'plugins')
 global.plugins = pluginLoader.loadPlugins(pluginFolder, {
+  ignore: (key) => {
+    if (__blockedLocal.has(key)) {
+      console.warn(`[integritas] plugin lokal '${key}' TIDAK dimuat (tidak ada di manifest / hash tidak cocok)`)
+      return true
+    }
+    return false
+  },
   onError: (e, key) => { console.error(`gagal memuat plugin '${key}':`, e); try { require('./lib/plugin-debug').recordLoad({ file: key, source: 'local', status: 'failed' }) } catch {} }
 })
 // Plugin asing (ESM dari repo lain, mis. RTXZY-MD) — lib/plugin-compat.js.
@@ -391,7 +464,17 @@ global.plugins = pluginLoader.loadPlugins(pluginFolder, {
 // restart bot. Lihat handoff ~/workspace/wabot-adapter-handoff.md.
 const pluginCompat = require('./lib/plugin-compat')
 const foreignFolder = path.join(__dirname, 'plugins-foreign')
+// Fitur C1: plugin asing yang diblokir integritas dikeluarkan dari
+// allowlist yang diteruskan ke loader (memakai opsi `manifest` yang
+// sudah ada — tidak mengubah lib/plugin-compat.js).
+let foreignManifest
+try {
+  foreignManifest = __blockedForeign.size
+    ? [...require('./lib/plugin-compat-manifest').FOREIGN_PLUGIN_ALLOWLIST].filter((k) => !__blockedForeign.has(k))
+    : undefined
+} catch (e) { foreignManifest = undefined }
 const foreign = pluginCompat.loadForeignPlugins(foreignFolder, global.plugins, {
+  manifest: foreignManifest,
   onError: (e, key) => { console.error(`gagal memuat plugin asing '${key}':`, e); try { require('./lib/plugin-debug').recordLoad({ file: key, source: 'foreign', status: 'failed' }) } catch {} },
   onSkip: info => { console.warn(`[compat] lewati plugin asing '${info.key}': ${info.reason}`); try { require('./lib/plugin-debug').recordLoad({ file: info.key, source: 'foreign', status: 'skipped' }) } catch {} },
 })
@@ -411,6 +494,27 @@ global.reload = (_event, filename) => {
   let key = pluginLoader.toPluginKey(filename)
   if (!key) return
   let dir = path.join(pluginFolder, key)
+  // Fitur C1: tolak muat ulang (watcher) kalau hash file tidak cocok
+  // dengan manifest — plugin lama tetap jalan, bot masuk mode aman.
+  // File yang dihapus tetap ditangani alur lama di bawah (bukan di sini).
+  try {
+    const _man = global.__integrityManifest
+    if (_man && fs.existsSync(dir)) {
+      const _want = _man.get('plugins/' + key)
+      const _fail = (why) => {
+        console.error(`[integritas] muat ulang '${key}' DITOLAK: ${why}. Jalankan node scripts/gen-manifest.js lalu restart.`)
+        try {
+          require('./lib/safe-mode').enterSafeMode({ rootDir: __dirname, reason: 'plugin ' + key + ' berubah tanpa manifest baru' })
+          global.__safeMode = require('./lib/safe-mode').readSafeMode({ rootDir: __dirname })
+        } catch {}
+      }
+      if (!_want) { _fail('tidak ada di manifest'); return }
+      const _hash = require('crypto').createHash('sha256').update(fs.readFileSync(dir)).digest('hex')
+      if (_hash !== _want) { _fail('hash tidak cocok dengan manifest'); return }
+    }
+  } catch (e) {
+    // Cek gagal (mis. file sudah dihapus): lanjut ke alur lama di bawah.
+  }
   if (dir in require.cache) {
     delete require.cache[dir]
     if (fs.existsSync(dir)) console.info(`re - require plugin '${key}'`)

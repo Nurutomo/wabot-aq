@@ -166,6 +166,20 @@ berisi ringkasan kondisi bot:
 
 ---
 
+## 🆘 8. Kebijakan dukungan
+
+- Hanya **versi terbaru** bot yang didukung. Kalau versimu sudah
+  ketinggalan, **update dulu sebelum lapor** (`git pull`, lalu
+  `npm install`, lalu restart bot).
+- Laporan bug untuk versi lama akan diminta update dulu. Isi template
+  laporan bug (`.github/ISSUE_TEMPLATE/bug_report.md`) dengan versi bot
+  dan versi Node.js yang kamu pakai.
+- Sebelum menempel log: **hapus nomor telepon, JID, token, API key,
+  password, dan path folder** dari log. Jangan pernah menempel data
+  pribadi atau kredensial di laporan publik.
+
+---
+
 ## Saluran & Grup
 
 Ikuti info update bot di saluran WhatsApp, dan gabung grup untuk diskusi:

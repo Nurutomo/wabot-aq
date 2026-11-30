@@ -25,7 +25,13 @@ global.APIs = { // API Prefix
   pencarikode: localAPI
 }
 global.APIKeys = { // APIKey Here
-  [localAPI]: 'YOUR_LOCAL_API_KEY'
+  [localAPI]: 'YOUR_LOCAL_API_KEY',
+  // HONEYTOKEN (Fitur C6): kunci PALSU untuk deteksi kebocoran. JANGAN
+  // dipakai untuk autentikasi ke layanan apa pun, JANGAN diganti dengan
+  // key asli. Kalau string 'HONEYTOKEN-...' ini muncul di log/pesan/error,
+  // berarti ada jalur yang membocorkan isi config — selidiki segera.
+  // Dideteksi lib/honeytoken.js + hook di lib/error-log.js.
+  honeytoken: 'HONEYTOKEN-wabot-0000-xxxx'
 }
 
 // Sticker WM

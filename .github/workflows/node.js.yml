@@ -28,3 +28,29 @@ jobs:
     # Because we are only check SyntaxError
     # - run: npm i
     - run: npm test
+
+  secret-scan:
+    # Fitur C8: pindai rahasia di DIFF push/PR + audit dependensi.
+    # Tidak mengubah job build di atas. Script yang sama dipakai sebagai
+    # pre-commit hook lokal (scripts/pre-commit.sh). Diff saja yang
+    # dipindai (bukan seluruh tree) supaya temuan lama di histori —
+    # contoh nomor penulis upstream — tidak menggagalkan CI.
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Pindai nomor/token di perubahan (diff)
+      run: |
+        if [ "${{ github.event_name }}" = "pull_request" ]; then
+          BASE="${{ github.event.pull_request.base.sha }}"
+        else
+          BASE="${{ github.event.before }}"
+        fi
+        if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+          BASE="$(git rev-list --max-parents=0 HEAD)"
+        fi
+        bash scripts/pre-commit.sh --scan-diff "$BASE" HEAD
+    - name: Audit dependensi (lapor saja, tidak menggagalkan build)
+      continue-on-error: true
+      run: npm audit --omit=dev

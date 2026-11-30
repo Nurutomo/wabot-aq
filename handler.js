@@ -13,9 +13,45 @@ let {
 } = require('./lib/group-settings')
 let { ensureUser, ensureChat, ensureSetting } = require('./lib/defaults')
 let { prefixRegex } = require('./lib/prefix-cache')
+// Fitur C: mode aman (C2), dua langkah (C3), audit log (C4), rate limit
+// (C5), update-check (A4). Semuanya dibungkus try/catch — kalau satu
+// modul belum ada, handler tetap jalan tanpa fitur itu (bukan crash).
+let safeModeLib = null
+let auditLogLib = null
+let rateLimiterLib = null
+let twoStepLib = null
+let updateCheckLib = null
+try { safeModeLib = require('./lib/safe-mode') } catch {}
+try { auditLogLib = require('./lib/audit-log') } catch {}
+try { rateLimiterLib = require('./lib/rate-limit') } catch {}
+try { twoStepLib = require('./lib/two-step') } catch {}
+try { updateCheckLib = require('./lib/update-check') } catch {}
 
 // Cooldown per perintah; direset saat handler dimuat ulang.
 const cooldown = createCooldown()
+
+// Fitur C3: perintah berbahaya yang butuh konfirmasi dua langkah.
+// Kunci = kunci plugin, nilai = Set perintah yang digate (null = semua
+// perintah plugin itu). `.update` TIDAK ada di sini — plugin update.js
+// buatan user sudah punya dua langkah sendiri (kode hex + cek HEAD).
+// installdeps hanya installscript/ins (checkdeps/npmlist hanya baca).
+// exec2.js (tools/exec2.js, trigger `$ <perintah shell>`, rowner) TIDAK
+// ada di sini — shell sudah punya dead man's switch sendiri (kode aktivasi
+// 6 digit dari konsol server via .shellon/.shell + auto-disarm 10 menit
+// tanpa aktivitas owner). C3 tidak berlaku untuk shell `$`.
+const DANGEROUS_COMMANDS = new Map([
+  ['owner/update2.js', null],
+  ['owner/installdeps.js', new Set(['installscript', 'ins'])],
+  ['owner/delplugins.js', null],
+  ['owner/gantifile.js', null],
+  ['owner/restart.js', null],
+  ['owner/resetuserdb.js', null],
+])
+function isDangerousCommand(pluginKey, command) {
+  if (!DANGEROUS_COMMANDS.has(pluginKey)) return false
+  const only = DANGEROUS_COMMANDS.get(pluginKey)
+  return !only || only.has(command)
+}
 
 const isNumber = x => typeof x === 'number' && !isNaN(x)
 const delay = ms => isNumber(ms) && new Promise(resolve => setTimeout(resolve, ms))
@@ -96,6 +132,36 @@ module.exports = {
         fromMe: m.fromMe,
       })
       let { isROwner, isOwner, isStaff, isMods, isPrems } = roles
+      // Fitur C3: balasan kode 6 digit untuk konfirmasi tertunda. Hanya
+      // bila ada konfirmasi tertunda untuk pengirim ini; kalau tidak ada,
+      // pesan 6 digit diperlakukan seperti pesan biasa (tidak diblokir).
+      if (twoStepLib && typeof m.text === 'string' && /^\d{6}$/.test(m.text.trim()) && (isROwner || isOwner)) {
+        const pending = twoStepLib.peekConfirmation(m.sender)
+        if (pending) {
+          const res = twoStepLib.verifyConfirmation({ ownerJid: m.sender, code: m.text.trim() })
+          if (res.ok && res.extra && res.extra.pluginKey) {
+            const pendingPlugin = global.plugins[res.extra.pluginKey]
+            if (pendingPlugin && typeof pendingPlugin === 'function') {
+              const pendingExtra = { ...res.extra, conn: this, chatUpdate }
+              try {
+                await pendingPlugin.call(this, m, pendingExtra)
+                if (auditLogLib) { try { auditLogLib.logOwnerCommand({ command: res.action, senderJid: m.sender, chatId: m.chat, result: 'ok', reason: 'dikonfirmasi dua langkah' }) } catch {} }
+              } catch (e) {
+                console.error(e)
+                if (auditLogLib) { try { auditLogLib.logOwnerCommand({ command: res.action, senderJid: m.sender, chatId: m.chat, result: 'gagal', reason: String(e && e.message ? e.message : e).slice(0, 200) }) } catch {} }
+                m.reply('Perintah *' + res.action + '* gagal: ' + (e && e.message ? e.message : e))
+              }
+            } else {
+              m.reply('Perintah tertunda tidak ditemukan (plugin sudah tidak ada). Jalankan lagi perintahnya.')
+            }
+          } else if (res.ok) {
+            m.reply('Konfirmasi diterima, tapi konteks perintahnya hilang. Jalankan lagi perintahnya.')
+          } else {
+            m.reply('Konfirmasi gagal: ' + res.reason + '.')
+          }
+          return
+        }
+      }
       let antiSticker = (global.db.data.chats[m.chat] || {}).antiSticker
       let groupMetadata = m.isGroup ? this.chats.get(m.chat).metadata || await this.groupMetadata(m.chat) : {} || {}
       let participants = m.isGroup ? groupMetadata.participants : [] || []
@@ -181,6 +247,26 @@ module.exports = {
             fail(access.reason, m, this)
             continue
           }
+          // Fitur C2: mode aman memblokir plugin owner/exec (kecuali
+          // .safemode sendiri — jalur keluar owner).
+          if (safeModeLib && safeModeLib.shouldBlockInSafeMode(name, plugin, global.__safeMode || { active: false })) {
+            const smReason = (global.__safeMode && global.__safeMode.reason) || 'pemeriksaan keamanan menemukan masalah'
+            m.reply(safeModeLib.safeModeMessage(smReason))
+            if (auditLogLib) { try { auditLogLib.logOwnerCommand({ command, senderJid: m.sender, chatId: m.chat, result: 'diblokir', reason: 'mode aman: ' + String(smReason).slice(0, 100) }) } catch {} }
+            m.plugin = null
+            continue
+          }
+          // Fitur C5: rate limit global (per pengirim + per chat). Owner lolos.
+          if (rateLimiterLib && rateLimiterLib.rateLimiter) {
+            const rl = rateLimiterLib.rateLimiter.check({ sender: m.sender, chat: m.chat, isOwner })
+            if (!rl.allowed) {
+              m.reply(rl.action === 'warn'
+                ? 'Terlalu banyak perintah. Peringatan: tunggu ' + Math.ceil(rl.retryAfterMs / 1000) + ' detik sebelum mencoba lagi.'
+                : 'Terlalu banyak perintah. Tunggu ' + Math.ceil(rl.retryAfterMs / 1000) + ' detik sebelum mencoba lagi.')
+              m.plugin = null
+              continue
+            }
+          }
           if (plugin.group && !m.isGroup) { // Group Only
             fail('group', m, this)
             continue
@@ -243,6 +329,20 @@ module.exports = {
             chatUpdate,
             isBlocked,
           }
+          // Fitur C3: perintah berbahaya tidak langsung jalan — minta kode
+          // 6 digit sekali pakai dulu; owner membalas kodenya (60 detik).
+          if (twoStepLib && (isROwner || isOwner) && isDangerousCommand(name, command)) {
+            const { conn: _c, chatUpdate: _u, ...storedExtra } = extra
+            const req = twoStepLib.requestConfirmation({
+              ownerJid: m.sender,
+              action: command,
+              pluginKey: name,
+              extra: storedExtra,
+            })
+            m.reply('Perintah *' + command + '* berbahaya dan butuh konfirmasi.\nKode: *' + req.code + '*\nBalas kode ini (6 digit) dalam 60 detik dari nomor owner yang sama. Kode salah / kedaluwarsa / dari nomor lain = batal.')
+            m.plugin = null
+            continue
+          }
           const _t0 = Date.now()
           try {
             await plugin.call(this, m, extra)
@@ -255,6 +355,8 @@ module.exports = {
             // tidak pernah mengganggu dispatch perintah.
             try { require('./lib/cmdstats').hit(command, m.sender) } catch {}
             if (!isPrems) m.limit = m.limit || plugin.limit || false
+            // Fitur C4: audit log perintah owner (nama perintah + hasil saja).
+            if (isOwner && auditLogLib) { try { auditLogLib.logOwnerCommand({ command, senderJid: m.sender, chatId: m.chat, result: 'ok' }) } catch {} }
           } catch (e) {
             // Error occured
             m.error = e
@@ -262,12 +364,20 @@ module.exports = {
             // Simpan ke logs/user-errors.jsonl untuk diperbaiki AI
             // (lib/error-log.js; tidak pernah throw, tidak mengganggu balasan).
             try { require('./lib/error-log').logUserError({ stage: 'command', command, text, sender: m.sender, chat: m.chat, plugin: m.plugin || name, error: e }) } catch {}
+            // Fitur C4: audit log perintah owner yang gagal.
+            if (isOwner && auditLogLib) { try { auditLogLib.logOwnerCommand({ command, senderJid: m.sender, chatId: m.chat, result: 'gagal', reason: String(e && e.message ? e.message : e).slice(0, 200) }) } catch {} }
             // Debug per-plugin: catat panggilan gagal (durasi + error).
             try { const _dbg = require('./lib/plugin-debug'); _dbg.recordCall({ plugin: m.plugin || name, command, source: _dbg.isLocal(m.plugin || name) ? 'local' : 'foreign', durationMs: Date.now() - _t0, ok: false, error: e }) } catch {}
             if (e) {
               let text = util.format(e.message ? e.message : e)
               for (let key of Object.values(global.APIKeys))
                 text = text.replace(new RegExp(key, 'g'), '#HIDDEN#')
+              // Wiring A: kalau ada versi baru, ingatkan di pesan error.
+              try {
+                if (updateCheckLib && global.__updateCheck && global.__updateCheck.outdated) {
+                  text += '\n\n' + updateCheckLib.formatUpdateNotice(global.__updateCheck.current, global.__updateCheck.latest)
+                }
+              } catch {}
               m.reply(text)
             }
           } finally {

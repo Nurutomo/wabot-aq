@@ -30,6 +30,9 @@ let handler = async (m, { conn }) => {
 │ 📂 Repository
 │ https://github.com/Azaelve/wabot-aq
 │
+│ 📂 Original (upstream)
+│ https://github.com/Nurutomo/wabot-aq
+│
 │ 📌 Language  : JavaScript (CommonJS)
 │ 📦 Library   : Baileys 7
 │ 🗄️ Database  : JSON Local
