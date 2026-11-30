@@ -22,6 +22,7 @@ let handler = async (m, { conn, args }) => {
 }
 handler.help = [].map(v => v + ' <url>')
 handler.tags = ['downloader']
+handler.limit = 2 // Jaky downloader tetap gratis, biaya limit 2 (keputusan 2026-11-30)
 
 handler.command = /^\x00s$/i
 handler.disabled = true

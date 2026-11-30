@@ -38,6 +38,6 @@ let handler = async (m, { text, usedPrefix, command }) => {
 }
 handler.help = ['biner2text <kode biner>', 'binarytotext <kode biner>']
 handler.tags = ['tools']
-handler.command = /^(biner2text|binarytotext|bine|bina)$/i
+handler.command = /^(biner2text|binarytotext|bine|bina|bnr)$/i
 
 module.exports = handler

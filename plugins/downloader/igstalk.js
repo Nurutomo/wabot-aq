@@ -50,6 +50,7 @@ ${biography}${external_url ? '\n*External URL:* ' + external_url : ''}
 }
 handler.help = ['igstalk'].map(v => v + ' <username>')
 handler.tags = ['downloader']
+handler.limit = 2 // Jaky downloader tetap gratis, biaya limit 2 (keputusan 2026-11-30)
 
 handler.command = /^(igstalk|igst)$/i
 
