@@ -1,7 +1,7 @@
 // Adaptasi dari ShiraoriBOT-V3 (MIT) plugins/sourcecode.js — Stage 7 Batch C (2026-11-29).
 // Perubahan:
 // - Identitas sumber DIBUANG total: "ShiraoriBOT", dev "Iyam", repo
-//   github.com/ilmanhdyt/shiraoribot-v3, owner wa.me/6281351047727 (data
+//   github.com/ilmanhdyt/shiraoribot-v3, owner wa.me/6281…xxxx (data
 //   pribadi pemilik sumber) -> diganti identitas target: wabot-aq v2.7.0,
 //   repo https://github.com/Azaelve/wabot-aq, owner wa.me/(global.owner[0]).
 // - Logika lookup user sumber (resolveTargetUser + getDbUser + cek premium)

@@ -20,7 +20,7 @@ let handler = async (m, { text, usedPrefix, command }) => {
             `Contoh pemakaian:\n` +
             `• Reply pesan: \`${usedPrefix + command} 10\`\n` +
             `• Tag orang: \`${usedPrefix + command} 10 @user\`\n` +
-            `• Ketik nomor: \`${usedPrefix + command} 6285181833750 10\``
+            `• Ketik nomor: \`${usedPrefix + command} 6281234567890 10\``
         )
     }
 
