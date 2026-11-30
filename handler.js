@@ -11,9 +11,47 @@ let {
   resolveLanguage,
   failMessage,
 } = require('./lib/group-settings')
+let { ensureUser, ensureChat, ensureSetting } = require('./lib/defaults')
+let { prefixRegex } = require('./lib/prefix-cache')
+// Fitur C: mode aman (C2), dua langkah (C3), audit log (C4), rate limit
+// (C5), update-check (A4). Semuanya dibungkus try/catch — kalau satu
+// modul belum ada, handler tetap jalan tanpa fitur itu (bukan crash).
+let safeModeLib = null
+let auditLogLib = null
+let rateLimiterLib = null
+let twoStepLib = null
+let updateCheckLib = null
+try { safeModeLib = require('./lib/safe-mode') } catch {}
+try { auditLogLib = require('./lib/audit-log') } catch {}
+try { rateLimiterLib = require('./lib/rate-limit') } catch {}
+try { twoStepLib = require('./lib/two-step') } catch {}
+try { updateCheckLib = require('./lib/update-check') } catch {}
 
 // Cooldown per perintah; direset saat handler dimuat ulang.
 const cooldown = createCooldown()
+
+// Fitur C3: perintah berbahaya yang butuh konfirmasi dua langkah.
+// Kunci = kunci plugin, nilai = Set perintah yang digate (null = semua
+// perintah plugin itu). `.update` TIDAK ada di sini — plugin update.js
+// buatan user sudah punya dua langkah sendiri (kode hex + cek HEAD).
+// installdeps hanya installscript/ins (checkdeps/npmlist hanya baca).
+// exec2.js (tools/exec2.js, trigger `$ <perintah shell>`, rowner) TIDAK
+// ada di sini — shell sudah punya dead man's switch sendiri (kode aktivasi
+// 6 digit dari konsol server via .shellon/.shell + auto-disarm 10 menit
+// tanpa aktivitas owner). C3 tidak berlaku untuk shell `$`.
+const DANGEROUS_COMMANDS = new Map([
+  ['owner/update2.js', null],
+  ['owner/installdeps.js', new Set(['installscript', 'ins'])],
+  ['owner/delplugins.js', null],
+  ['owner/gantifile.js', null],
+  ['owner/restart.js', null],
+  ['owner/resetuserdb.js', null],
+])
+function isDangerousCommand(pluginKey, command) {
+  if (!DANGEROUS_COMMANDS.has(pluginKey)) return false
+  const only = DANGEROUS_COMMANDS.get(pluginKey)
+  return !only || only.has(command)
+}
 
 const isNumber = x => typeof x === 'number' && !isNaN(x)
 const delay = ms => isNumber(ms) && new Promise(resolve => setTimeout(resolve, ms))
@@ -41,136 +79,15 @@ module.exports = {
       m.exp = 0
       m.limit = false
       try {
-        let user = global.db.data.users[m.sender]
-        if (typeof user !== 'object') global.db.data.users[m.sender] = {}
-        if (user) {
-          if (!isNumber(user.exp)) user.exp = 0
-          if (!isNumber(user.limit)) user.limit = 10
-          if (!isNumber(user.lastclaim)) user.lastclaim = 0
-          if (!('registered' in user)) user.registered = false
-          if (!user.registered) {
-            if (!('name' in user)) user.name = this.getName(m.sender)
-            if (!isNumber(user.age)) user.age = -1
-            if (!isNumber(user.regTime)) user.regTime = -1
-          }
-          if (!isNumber(user.afk)) user.afk = -1
-          if (!('afkReason' in user)) user.afkReason = ''
-          if (!('banned' in user)) user.banned = false
-          if (!isNumber(user.pc)) user.pc = 0
-          if (!isNumber(user.level)) user.level = 0
-          if (!user.role) user.role = 'Beginner'
-          if (!('autolevelup' in user)) user.autolevelup = false
-          if (!isNumber(user.money)) user.money = 0
-          if (!isNumber(user.healt)) user.healt = 100
-          if (!isNumber(user.potion)) user.potion = 0
-          if (!isNumber(user.diamond)) user.diamond = 0
-          if (!isNumber(user.common)) user.common = 0
-          if (!isNumber(user.uncommon)) user.uncommon = 0
-          if (!isNumber(user.mythic)) user.mythic = 0
-          if (!isNumber(user.legendary)) user.legendary = 0
-          if (!isNumber(user.pet)) user.pet = 0
-          if (!isNumber(user.sampah)) user.sampah = 0
-          if (!isNumber(user.armor)) user.armor = 0
-          if (!isNumber(user.kucing)) user.kucing = 0
-          if (!isNumber(user.kuda)) user.kuda = 0
-          if (!isNumber(user.rubah)) user.rubah = 0
-          if (!isNumber(user.anakkucing)) user.anakkucing = 0
-          if (!isNumber(user.anakkuda)) user.anakkuda = 0
-          if (!isNumber(user.anakrubah)) user.anakrubah = 0
-          if (!isNumber(user.makananpet)) user.makananpet = 0
-          if (!isNumber(user.kucinglastclaim)) user.kucinglastclaim = 0
-          if (!isNumber(user.kudalastclaim)) user.kudalastclaim = 0
-          if (!isNumber(user.rubahlastclaim)) user.rubahlastclaim = 0
-          if (!isNumber(user.lastadventure)) user.lastadventure = 0
-          if (!isNumber(user.lastweekly)) user.lastweekly = 0
-          if (!isNumber(user.lastmonthly)) user.lastmonthly = 0
-          if (!isNumber(user.warn)) user.warn = 0
-        } else global.db.data.users[m.sender] = {
-          exp: 0,
-          limit: 10,
-          lastclaim: 0,
-          registered: false,
-          name: this.getName(m.sender),
-          age: -1,
-          regTime: -1,
-          afk: -1,
-          afkReason: '',
-          banned: false,
-          pc: 0,
-          level: 0,
-          role: 'Beginner',
-          autolevelup: false,
-          money: 0,
-          healt: 100,
-          potion: 0,
-          diamond: 0,
-          common: 0,
-          uncommon: 0,
-          mythic: 0,
-          legendary: 0,
-          pet: 0,
-          sampah: 0,
-          armor: 0,
-          kucing: 0,
-          kuda: 0,
-          rubah: 0,
-          anakkucing: 0,
-          anakkuda: 0,
-          anakrubah: 0,
-          makananpet: 0,
-          kucinglastclaim: 0,
-          kudalastclaim: 0,
-          rubahlastclaim: 0,
-          lastadventure: 0,
-          lastweekly: 0,
-          lastmonthly: 0,
-          warn: 0,
-        }
-
-        let chat = global.db.data.chats[m.chat]
-        if (typeof chat !== 'object') global.db.data.chats[m.chat] = {}
-        if (chat) {
-          if (!('isBanned' in chat)) chat.isBanned = false
-          if (!('welcome' in chat)) chat.welcome = false
-          if (!('detect' in chat)) chat.detect = false
-          if (!('sWelcome' in chat)) chat.sWelcome = ''
-          if (!('sBye' in chat)) chat.sBye = ''
-          if (!('sPromote' in chat)) chat.sPromote = ''
-          if (!('sDemote' in chat)) chat.sDemote = ''
-          if (!('delete' in chat)) chat.delete = true
-          if (!('antiLink' in chat)) chat.antiLink = false
-          if (!('antiSticker' in chat)) chat.antiSticker = false
-          if (!('getmsg' in chat)) chat.getmsg = false
-          if (!('simi' in chat)) chat.simi = false
-          if (!('viewonce' in chat)) chat.viewonce = false
-        } else global.db.data.chats[m.chat] = {
-          isBanned: false,
-          welcome: false,
-          detect: false,
-          sWelcome: '',
-          sBye: '',
-          sPromote: '',
-          sDemote: '',
-          delete: true,
-          antiLink: false,
-          antiSticker: false,
-          getmsg: false,
-          simi: false,
-          viewonce: false,
-        }
-
+        // Skema default user/chat/setting: satu sumber kebenaran di
+        // lib/defaults.js (ensureUser/ensureChat/ensureSetting). Field dan
+        // nilai default sama persis seperti blok lama yang diganti di sini.
+        global.db.data.users[m.sender] = ensureUser(global.db.data.users[m.sender], () => this.getName(m.sender))
+        global.db.data.chats[m.chat] = ensureChat(global.db.data.chats[m.chat])
         var setting = global.db.data.settings[this.user.jid]
         // Objek default harus juga ditugaskan ke `setting`, kalau tidak variabel
         // ini tetap undefined dan pemakaian di bawahnya melempar TypeError.
-        if (typeof setting !== 'object' || setting === null) setting = global.db.data.settings[this.user.jid] = {}
-        if (!('anticall' in setting)) setting.anticall = false
-        if (!('autoread' in setting)) setting.autoread = false
-        if (!('nyimak' in setting)) setting.nyimak = false
-        if (!('restrict' in setting)) setting.restrict = false
-        if (!('self' in setting)) setting.self = false
-        if (!('pconly' in setting)) setting.pconly = false
-        if (!('gconly' in setting)) setting.gconly = false
-        if (!('jadibot' in setting)) setting.jadibot = false
+        setting = global.db.data.settings[this.user.jid] = ensureSetting(setting)
       } catch (e) {
         console.error(e)
       }
@@ -215,6 +132,36 @@ module.exports = {
         fromMe: m.fromMe,
       })
       let { isROwner, isOwner, isStaff, isMods, isPrems } = roles
+      // Fitur C3: balasan kode 6 digit untuk konfirmasi tertunda. Hanya
+      // bila ada konfirmasi tertunda untuk pengirim ini; kalau tidak ada,
+      // pesan 6 digit diperlakukan seperti pesan biasa (tidak diblokir).
+      if (twoStepLib && typeof m.text === 'string' && /^\d{6}$/.test(m.text.trim()) && (isROwner || isOwner)) {
+        const pending = twoStepLib.peekConfirmation(m.sender)
+        if (pending) {
+          const res = twoStepLib.verifyConfirmation({ ownerJid: m.sender, code: m.text.trim() })
+          if (res.ok && res.extra && res.extra.pluginKey) {
+            const pendingPlugin = global.plugins[res.extra.pluginKey]
+            if (pendingPlugin && typeof pendingPlugin === 'function') {
+              const pendingExtra = { ...res.extra, conn: this, chatUpdate }
+              try {
+                await pendingPlugin.call(this, m, pendingExtra)
+                if (auditLogLib) { try { auditLogLib.logOwnerCommand({ command: res.action, senderJid: m.sender, chatId: m.chat, result: 'ok', reason: 'dikonfirmasi dua langkah' }) } catch {} }
+              } catch (e) {
+                console.error(e)
+                if (auditLogLib) { try { auditLogLib.logOwnerCommand({ command: res.action, senderJid: m.sender, chatId: m.chat, result: 'gagal', reason: String(e && e.message ? e.message : e).slice(0, 200) }) } catch {} }
+                m.reply('Perintah *' + res.action + '* gagal: ' + (e && e.message ? e.message : e))
+              }
+            } else {
+              m.reply('Perintah tertunda tidak ditemukan (plugin sudah tidak ada). Jalankan lagi perintahnya.')
+            }
+          } else if (res.ok) {
+            m.reply('Konfirmasi diterima, tapi konteks perintahnya hilang. Jalankan lagi perintahnya.')
+          } else {
+            m.reply('Konfirmasi gagal: ' + res.reason + '.')
+          }
+          return
+        }
+      }
       let antiSticker = (global.db.data.chats[m.chat] || {}).antiSticker
       let groupMetadata = m.isGroup ? this.chats.get(m.chat).metadata || await this.groupMetadata(m.chat) : {} || {}
       let participants = m.isGroup ? groupMetadata.participants : [] || []
@@ -231,8 +178,9 @@ module.exports = {
         if (plugin.disabled) continue
         if (plugin.feature && !isFeatureEnabled(chatSettings, plugin.feature)) continue
         if (!setting.restrict) if (plugin.tags && plugin.tags.includes('admin')) continue
-        const str2Regex = str => str.replace(/[|\\{}()[\]^$+*?.]/g, '\\$&')
         // Prefix bisa berbeda per grup; `multi` memakai prefix global.
+        // RegExp prefix di-cache per string (lib/prefix-cache.js) — jangan
+        // compile ulang tiap pesan.
         let _prefix = plugin.customPrefix ? plugin.customPrefix : m.isGroup ? resolvePrefix(chatSettings, conn.prefix || global.prefix) : conn.prefix ? conn.prefix : global.prefix
         let match = (_prefix instanceof RegExp ? // RegExp Mode?
           [[_prefix.exec(m.text), _prefix]] :
@@ -240,11 +188,11 @@ module.exports = {
             _prefix.map(p => {
               let re = p instanceof RegExp ? // RegExp in Array?
                 p :
-                new RegExp(str2Regex(p))
+                prefixRegex(p)
               return [re.exec(m.text), re]
             }) :
             typeof _prefix === 'string' ? // String?
-              [[new RegExp(str2Regex(_prefix)).exec(m.text), new RegExp(str2Regex(_prefix))]] :
+              [[prefixRegex(_prefix).exec(m.text), prefixRegex(_prefix)]] :
               [[[], new RegExp]]
         ).find(p => p[1])
         if (typeof plugin.before === 'function') if (await plugin.before.call(this, m, {
@@ -298,6 +246,26 @@ module.exports = {
           if (!access.allowed) {
             fail(access.reason, m, this)
             continue
+          }
+          // Fitur C2: mode aman memblokir plugin owner/exec (kecuali
+          // .safemode sendiri — jalur keluar owner).
+          if (safeModeLib && safeModeLib.shouldBlockInSafeMode(name, plugin, global.__safeMode || { active: false })) {
+            const smReason = (global.__safeMode && global.__safeMode.reason) || 'pemeriksaan keamanan menemukan masalah'
+            m.reply(safeModeLib.safeModeMessage(smReason))
+            if (auditLogLib) { try { auditLogLib.logOwnerCommand({ command, senderJid: m.sender, chatId: m.chat, result: 'diblokir', reason: 'mode aman: ' + String(smReason).slice(0, 100) }) } catch {} }
+            m.plugin = null
+            continue
+          }
+          // Fitur C5: rate limit global (per pengirim + per chat). Owner lolos.
+          if (rateLimiterLib && rateLimiterLib.rateLimiter) {
+            const rl = rateLimiterLib.rateLimiter.check({ sender: m.sender, chat: m.chat, isOwner })
+            if (!rl.allowed) {
+              m.reply(rl.action === 'warn'
+                ? 'Terlalu banyak perintah. Peringatan: tunggu ' + Math.ceil(rl.retryAfterMs / 1000) + ' detik sebelum mencoba lagi.'
+                : 'Terlalu banyak perintah. Tunggu ' + Math.ceil(rl.retryAfterMs / 1000) + ' detik sebelum mencoba lagi.')
+              m.plugin = null
+              continue
+            }
           }
           if (plugin.group && !m.isGroup) { // Group Only
             fail('group', m, this)
@@ -361,6 +329,20 @@ module.exports = {
             chatUpdate,
             isBlocked,
           }
+          // Fitur C3: perintah berbahaya tidak langsung jalan — minta kode
+          // 6 digit sekali pakai dulu; owner membalas kodenya (60 detik).
+          if (twoStepLib && (isROwner || isOwner) && isDangerousCommand(name, command)) {
+            const { conn: _c, chatUpdate: _u, ...storedExtra } = extra
+            const req = twoStepLib.requestConfirmation({
+              ownerJid: m.sender,
+              action: command,
+              pluginKey: name,
+              extra: storedExtra,
+            })
+            m.reply('Perintah *' + command + '* berbahaya dan butuh konfirmasi.\nKode: *' + req.code + '*\nBalas kode ini (6 digit) dalam 60 detik dari nomor owner yang sama. Kode salah / kedaluwarsa / dari nomor lain = batal.')
+            m.plugin = null
+            continue
+          }
           const _t0 = Date.now()
           try {
             await plugin.call(this, m, extra)
@@ -373,6 +355,8 @@ module.exports = {
             // tidak pernah mengganggu dispatch perintah.
             try { require('./lib/cmdstats').hit(command, m.sender) } catch {}
             if (!isPrems) m.limit = m.limit || plugin.limit || false
+            // Fitur C4: audit log perintah owner (nama perintah + hasil saja).
+            if (isOwner && auditLogLib) { try { auditLogLib.logOwnerCommand({ command, senderJid: m.sender, chatId: m.chat, result: 'ok' }) } catch {} }
           } catch (e) {
             // Error occured
             m.error = e
@@ -380,12 +364,20 @@ module.exports = {
             // Simpan ke logs/user-errors.jsonl untuk diperbaiki AI
             // (lib/error-log.js; tidak pernah throw, tidak mengganggu balasan).
             try { require('./lib/error-log').logUserError({ stage: 'command', command, text, sender: m.sender, chat: m.chat, plugin: m.plugin || name, error: e }) } catch {}
+            // Fitur C4: audit log perintah owner yang gagal.
+            if (isOwner && auditLogLib) { try { auditLogLib.logOwnerCommand({ command, senderJid: m.sender, chatId: m.chat, result: 'gagal', reason: String(e && e.message ? e.message : e).slice(0, 200) }) } catch {} }
             // Debug per-plugin: catat panggilan gagal (durasi + error).
             try { const _dbg = require('./lib/plugin-debug'); _dbg.recordCall({ plugin: m.plugin || name, command, source: _dbg.isLocal(m.plugin || name) ? 'local' : 'foreign', durationMs: Date.now() - _t0, ok: false, error: e }) } catch {}
             if (e) {
               let text = util.format(e.message ? e.message : e)
               for (let key of Object.values(global.APIKeys))
                 text = text.replace(new RegExp(key, 'g'), '#HIDDEN#')
+              // Wiring A: kalau ada versi baru, ingatkan di pesan error.
+              try {
+                if (updateCheckLib && global.__updateCheck && global.__updateCheck.outdated) {
+                  text += '\n\n' + updateCheckLib.formatUpdateNotice(global.__updateCheck.current, global.__updateCheck.latest)
+                }
+              } catch {}
               m.reply(text)
             }
           } finally {

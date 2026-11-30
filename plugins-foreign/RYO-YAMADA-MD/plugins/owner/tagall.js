@@ -4,7 +4,7 @@
 // dispatcher lewat lib/permission.js (checkAccess).
 // Patch lokal:
 // - handler.rowner = true ditambahkan (gate owner ketat, sesuai aturan
-//   batch: owner hanya 6287761341189);
+//   batch: owner hanya 628xxxxxxxxxx);
 // - m.reply(teks, null, { mentions }) SALAH: argumen ke-2 m.reply target
 //   adalah chatId (lib/wa/normalize.js) -> m.reply(teks, m.chat,
 //   { mentions }).

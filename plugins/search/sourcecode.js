@@ -1,9 +1,9 @@
 // Adaptasi dari ShiraoriBOT-V3 (MIT) plugins/sourcecode.js — Stage 7 Batch C (2026-11-29).
 // Perubahan:
 // - Identitas sumber DIBUANG total: "ShiraoriBOT", dev "Iyam", repo
-//   github.com/ilmanhdyt/shiraoribot-v3, owner wa.me/6281351047727 (data
+//   github.com/ilmanhdyt/shiraoribot-v3, owner wa.me/6281…xxxx (data
 //   pribadi pemilik sumber) -> diganti identitas target: wabot-aq v2.7.0,
-//   repo https://github.com/Azaelve/wabot-aq, owner wa.me/6287761341189.
+//   repo https://github.com/Azaelve/wabot-aq, owner wa.me/(global.owner[0]).
 // - Logika lookup user sumber (resolveTargetUser + getDbUser + cek premium)
 //   DIBUANG: output caption tidak memakai data user sama sekali — lookup itu
 //   hanya validasi yang tidak relevan untuk info source code.
@@ -30,6 +30,9 @@ let handler = async (m, { conn }) => {
 │ 📂 Repository
 │ https://github.com/Azaelve/wabot-aq
 │
+│ 📂 Original (upstream)
+│ https://github.com/Nurutomo/wabot-aq
+│
 │ 📌 Language  : JavaScript (CommonJS)
 │ 📦 Library   : Baileys 7
 │ 🗄️ Database  : JSON Local
@@ -38,7 +41,7 @@ let handler = async (m, { conn }) => {
 │ ⭐ Jangan lupa kasih bintang!
 ╰──────────────
 
-👑 Owner : wa.me/6287761341189
+👑 Owner : wa.me/${(global.owner && global.owner[0]) || ''}
 📂 Repo  : https://github.com/Azaelve/wabot-aq
 `
   return m.reply(caption.trim())

@@ -4,8 +4,8 @@ const { normalizePhone, unwrapMessage, extractText, toLegacyMessage, smsg } = re
 const { MessageType } = require('../lib/wa/message-type')
 
 test('normalizePhone hanya menyisakan digit', () => {
-  assert.equal(normalizePhone('+62 851-7896-4685'), '6285178964685')
-  assert.equal(normalizePhone('6285178964685'), '6285178964685')
+  assert.equal(normalizePhone('+62 812-3456-7890'), '6281234567890')
+  assert.equal(normalizePhone('6281234567890'), '6281234567890')
   assert.throws(() => normalizePhone(''), /wajib diisi/)
   assert.throws(() => normalizePhone('123'), /tidak valid/)
 })

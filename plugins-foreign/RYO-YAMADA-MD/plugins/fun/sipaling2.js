@@ -2,7 +2,7 @@
 /* JANGAN HAPUS INI 
 SCRIPT BY © VYNAA VALERIE 
 •• recode kasih credits 
-•• contacts: (6282389924037)
+•• contacts: (628xxxxxxxxxx)
 •• instagram: @vynaa_valerie 
 •• (github.com/VynaaValerie) 
 */

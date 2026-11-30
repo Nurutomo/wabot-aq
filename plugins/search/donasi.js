@@ -5,14 +5,14 @@
 // - Command 'donasi' TIDAK dipakai: sudah ada di target (plugins/tools/donasi.js,
 //   /^dona(te|si)$/i). Plugin ini hanya menyediakan alias 'dukung'/'support'.
 // - SEMUA data pemilik sumber dibuang: tidak ada nomor/link donasi sumber.
-//   Isi diganti data target: owner 6287761341189, repo
+//   Isi diganti data target: owner (global.owner[0]), repo
 //   https://github.com/Azaelve/wabot-aq. Tanpa API.
 let handler = async (m, { conn, usedPrefix, command }) => {
   const prefix = usedPrefix || '.'
   await m.reply(
     '💝 *DUKUNG BOT INI*\n\n' +
     'Terima kasih sudah memakai bot ini! Dukunganmu membuat server tetap menyala dan fitur terus bertambah.\n\n' +
-    '▬ *Kontak owner:* https://wa.me/6287761341189\n' +
+    '▬ *Kontak owner:* https://wa.me/' + ((global.owner && global.owner[0]) || '') + '\n' +
     '▬ *Repo:* https://github.com/Azaelve/wabot-aq\n\n' +
     '_Bisa juga dengan membagikan bot ke teman-temanmu 🙌_'
   )

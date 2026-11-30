@@ -157,6 +157,26 @@ berisi ringkasan kondisi bot:
    `config.js`, lalu restart bot. Bot tetap jalan walau laporan gagal
    terkirim.
 3. **Mau ganti nomor** — lihat bagian 3 di atas.
+4. **Local API key (`localapikey`) itu dari mana?** — Key-nya di-hardcode di
+   `config.js` (`global.APIKeys`). Key itu
+   bukan dari env var atau file lain, dan server API lokal tidak memvalidasi
+   key tersebut — yang mengamankan API lokal adalah karena server hanya
+   mendengarkan di `127.0.0.1` (localhost, port `3001` bawaan, bisa diubah
+   lewat env `LOCAL_API_PORT`). Nilainya bebas diganti di `config.js`.
+
+---
+
+## 🆘 8. Kebijakan dukungan
+
+- Hanya **versi terbaru** bot yang didukung. Kalau versimu sudah
+  ketinggalan, **update dulu sebelum lapor** (`git pull`, lalu
+  `npm install`, lalu restart bot).
+- Laporan bug untuk versi lama akan diminta update dulu. Isi template
+  laporan bug (`.github/ISSUE_TEMPLATE/bug_report.md`) dengan versi bot
+  dan versi Node.js yang kamu pakai.
+- Sebelum menempel log: **hapus nomor telepon, JID, token, API key,
+  password, dan path folder** dari log. Jangan pernah menempel data
+  pribadi atau kredensial di laporan publik.
 
 ---
 
@@ -373,7 +393,7 @@ Alur login yang sudah diuji (Node v26.13.1, Baileys 7.0.0-rc14):
    ```
    ==================================================
      KODE PAIRING WHATSAPP untuk +628xxxxxxxxxx
-     QV5BFVY3
+     XXXXXXXX
      Masukkan di WhatsApp > Perangkat tertaut >
      Tautkan dengan nomor telepon.
    ==================================================

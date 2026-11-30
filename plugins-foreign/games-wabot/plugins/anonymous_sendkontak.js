@@ -2,7 +2,7 @@
 /*
 Made by Aine
 Anonymous Chat
-wa.me/62896543604477?text=.menu
+wa.me/628xxxxxxxxxx?text=.menu
 
 Bantu ramein iya 🙏
 */

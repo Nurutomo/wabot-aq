@@ -11,7 +11,7 @@ const {
 const { toLegacyMessage } = require('../lib/wa/normalize')
 const { LegacyClient } = require('../lib/wa/legacy')
 
-const PN = '6285178964685@s.whatsapp.net'
+const PN = '6281234567890@s.whatsapp.net'
 const LID = '159442842685597@lid'
 const silent = { info() { }, warn() { }, error() { } }
 
@@ -23,7 +23,7 @@ test('isLid hanya benar untuk alamat @lid', () => {
 })
 
 test('bareNumber membuang server dan device', () => {
-  assert.equal(bareNumber('6285178964685:9@s.whatsapp.net'), '6285178964685')
+  assert.equal(bareNumber('6281234567890:9@s.whatsapp.net'), '6281234567890')
   assert.equal(bareNumber(LID), '159442842685597')
 })
 
@@ -59,7 +59,7 @@ test('findParticipant menemukan peserta lewat id, jid, atau lid', () => {
   ]
   assert.equal(findParticipant(participants, PN).id, PN)
   assert.equal(findParticipant(participants, LID).id, PN)
-  assert.equal(findParticipant(participants, '6285178964685:4@s.whatsapp.net').id, PN)
+  assert.equal(findParticipant(participants, '6281234567890:4@s.whatsapp.net').id, PN)
 })
 
 test('findParticipant tidak mencampur nomor LID dengan nomor telepon', () => {
@@ -114,7 +114,7 @@ test('getName memakai pushName yang tersimpan', () => {
   const conn = new LegacyClient({ ev: { on() { } } }, { logger: silent })
   conn.saveName(PN, 'Lionnetter')
   assert.equal(conn.getName(PN), 'Lionnetter')
-  assert.equal(conn.getName('6285178964685:12@s.whatsapp.net'), 'Lionnetter')
+  assert.equal(conn.getName('6281234567890:12@s.whatsapp.net'), 'Lionnetter')
 })
 
 test('getName memakai nama pada skema yang sama saja', () => {
@@ -126,7 +126,7 @@ test('getName memakai nama pada skema yang sama saja', () => {
 
 test('getName jatuh ke nomor telepon bila nama belum ada', () => {
   const conn = new LegacyClient({ ev: { on() { } } }, { logger: silent })
-  assert.equal(conn.getName(PN), '+6285178964685')
+  assert.equal(conn.getName(PN), '+6281234567890')
   assert.equal(conn.getName(''), '')
 })
 

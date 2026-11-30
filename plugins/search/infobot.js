@@ -9,7 +9,7 @@
 //   pernah didefinisikan) -> `Object.values(global.plugins || {})`.
 // - Identitas sumber diganti identitas target: nama bot dari package.json
 //   (wabot-aq v2.7.0), developer Azaelve, repo https://github.com/Azaelve/wabot-aq,
-//   owner dari global.owner (6287761341189). Nama/lokasi sumber dibuang.
+//   owner dari global.owner. Nama/lokasi sumber dibuang.
 // - Daftar fitur game sumber (RPG & Dungeon, Fishing & Hunting, Mining &
 //   Crafting, Pet System, dsb.) TIDAK disalin mentah — diganti kategori yang
 //   benar-benar ada di target (lihat direktori plugins/): downloader, game,
@@ -35,7 +35,7 @@ let handler = async (m, { conn }) => {
     let helps = Array.isArray(plugin.help) ? plugin.help : [plugin.help]
     totalCmd += helps.length
   }
-  let ownerNum = (global.owner && global.owner[0] || '6287761341189').replace(/[^0-9]/g, '')
+  let ownerNum = (global.owner && global.owner[0] || '').replace(/[^0-9]/g, '')
   let teks = `
 ╭─「 🤖 *INFO BOT* 」
 │

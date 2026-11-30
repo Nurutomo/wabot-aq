@@ -20,7 +20,7 @@ let handler = async (m, { conn, text, usedPrefix }) => {
     }
 
     if (!who) {
-        return conn.reply(m.chat, `*『 G A G A L 』*\n\n${usedPrefix}unprem @tag / nomor\n\n*Contoh:*\n${usedPrefix}unprem @user\n${usedPrefix}unprem 6285764068784`, m);
+        return conn.reply(m.chat, `*『 G A G A L 』*\n\n${usedPrefix}unprem @tag / nomor\n\n*Contoh:*\n${usedPrefix}unprem @user\n${usedPrefix}unprem 628xxxxxxxxxx`, m);
     }
 
     if (who.endsWith('@lid')) {

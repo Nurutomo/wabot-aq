@@ -9,7 +9,7 @@
 //    conn.downloadMedia) lalu dikirim ke PM owner via conn.sendFile.
 //  - Deteksi view-once lewat flag inner m.quoted.msg.viewOnce (V2); bila tidak
 //    ada flag itu, pesan ditolak sebagai "bukan pesan 1x lihat".
-//  - Owner = global.owner[0] (config.js target, 6287761341189); tidak ada
+//  - Owner = global.owner[0] (config.js target, 628xxxxxxxxxx); tidak ada
 //    config.owner.number ala xorizn.
 //  - m.react TIDAK ada di target -> konfirmasi via m.reply saja.
 //  Command dipertahankan: openvoown, rvoown, voown. Owner-only (rowner).

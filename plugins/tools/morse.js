@@ -6,7 +6,7 @@ Ada saran?
 Atau ada bug di morse.js?
 
 Kasih tau saya
-https://api.whatsapp.com/send?phone=6285783417029
+https://api.whatsapp.com/send?phone=6281234567890
 
 
 

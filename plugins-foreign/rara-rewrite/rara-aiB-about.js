@@ -97,7 +97,7 @@ async function handler(m, { usedPrefix }) {
     '▪ Versi: 2.7.0 (Baileys 7)',
     '▪ Prefix: ' + prefix,
     '▪ Uptime: ' + uptime,
-    '▪ Owner: wa.me/6287761341189', '',
+    '▪ Owner: wa.me/' + ((global.owner && global.owner[0]) || ''), '',
     'Bot WhatsApp multifungsi: AI, downloader, grup, game, RPG,',
     'sticker, tools, dan banyak lagi.',
     'Ketik `' + prefix + 'menu` untuk melihat semua fitur.'

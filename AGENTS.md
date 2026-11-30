@@ -244,7 +244,7 @@ Semua kode WhatsApp ada di `lib/wa/` dan tidak ada plugin yang boleh mengimpor `
 - `lifecycle.js` — `detachListeners(emitter, entries)` (mengabaikan listener `undefined`) dan `reconnectDelay(attempt)` (5→10→20→…→60 dtk, maksimum 60 dtk).
 - `index.js` — `connect()`; memetakan event baru (`messages.upsert`, `group-participants.update`, `messages.update`, `call`, `connection.update`) ke event lama (`chat-update`, `message-delete`, `group-participants-update`, `CB:action,,call`, `close`).
 
-`lib/simple.js` sekarang hanya re-export `smsg`. Jalankan: `node . --pairing 6285178964685` (kode 8 karakter, juga ditulis ke `pairing-code.txt`), atau `node .` untuk QR. Tes: `npm test` = `node test.js` + `node --test tests/`.
+`lib/simple.js` sekarang hanya re-export `smsg`. Jalankan: `node . --pairing 628xxxxxxxxxx` (kode 8 karakter, juga ditulis ke `pairing-code.txt`), atau `node .` untuk QR. Tes: `npm test` = `node test.js` + `node --test tests/`.
 
 ## Peran, Cooldown, dan EXIF Stiker (fitur JH-Zapo, 2026-11-25)
 
@@ -287,7 +287,7 @@ Tes: `tests/group-settings.test.js`. Total suite sekarang **81 tes lolos** (Node
 
 ## Uji Login Nyata (2026-11-25)
 
-Pairing code dijalankan di VM dengan nomor `6285178964685` dan **berhasil**: `wa-auth/creds.json` menjadi `registered: true`, `me: 6285178964685:3@s.whatsapp.net`, dan bot menyambung sebagai `6285178964685@s.whatsapp.net`. Kode yang dipakai saat uji: `QV5BFVY3`.
+Pairing code dijalankan di VM dengan nomor `628xxxxxxxxxx` dan **berhasil**: `wa-auth/creds.json` menjadi `registered: true`, `me: 628xxxxxxxxxx:3@s.whatsapp.net`, dan bot menyambung sebagai `628xxxxxxxxxx@s.whatsapp.net`. Kode yang dipakai saat uji: `XXXXXXXX` (kode pairing asli sudah tidak berlaku dan tidak disimpan di sini).
 
 Tiga bug yang menghalangi login berfungsi ditemukan saat uji itu dan sudah diperbaiki:
 

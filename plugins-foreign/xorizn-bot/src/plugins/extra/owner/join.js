@@ -6,7 +6,7 @@
 // - command `join` DICOPOT: bentrok dengan plugins/owner/join.js lama
 //   (/^join$/i, premium). Sisa: joingc, joingroup;
 // - handler.rowner = true ditambahkan (gate owner ketat, sesuai aturan
-//   batch: owner hanya 6287761341189);
+//   batch: owner hanya 628xxxxxxxxxx);
 // - `reply` dari ctx TIDAK ADA di dispatcher target (lib/wa/normalize.js
 //   hanya menyediakan m.reply) -> pakai m.reply;
 // - client.groupAcceptInvite tidak ada di LegacyClient (lib/wa/legacy.js,

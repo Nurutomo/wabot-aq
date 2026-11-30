@@ -2,6 +2,12 @@
  * Tes adapter plugin asing (lib/plugin-compat.js).
  * Semua tes memakai folder sementara + require palsu/asli — tidak ada
  * koneksi WhatsApp dan tidak menyentuh folder plugin bot yang sebenarnya.
+ *
+ * Catatan manifest (item 2, 2026-11-30): loadForeignPlugins kini memakai
+ * allowlist manifest bawaan (lib/plugin-compat-manifest.js) — kunci dummy
+ * di folder sementara TIDAK ada di manifest itu, jadi tiap tes di bawah
+ * mengoper `manifest` eksplisit berisi kunci-kunci fixture-nya. Tes untuk
+ * gerbang manifest itu sendiri ada di tests/plugin-compat-manifest.test.js.
  */
 const test = require('node:test')
 const assert = require('node:assert/strict')
@@ -94,7 +100,7 @@ test('loadForeignPlugins mengabaikan folder infrastruktur lib/ dan node_modules/
   write(dir, 'lib/uploadImage.js', 'export default async () => "https://x"\n')
   write(dir, 'node_modules/zapo-js/index.js', 'export const proto = {}\n')
   write(dir, 'rtxzy/kapankah.js', 'let h = async () => {}\nh.command = /^kapankah$/i\nexport default h\n')
-  const { loaded, skipped } = loadForeignPlugins(dir, {}, { logger: { warn: () => {} } })
+  const { loaded, skipped } = loadForeignPlugins(dir, {}, { logger: { warn: () => {} }, manifest: ['rtxzy/kapankah.js'] })
   assert.deepEqual(Object.keys(loaded), ['rtxzy/kapankah.js'])
   assert.deepEqual(skipped, [])
 })
@@ -103,7 +109,7 @@ test('loadForeignPlugins memuat CJS asing tanpa bentrok', () => {
   const dir = tempDir()
   write(dir, 'rtxzy/kapankah.js', 'module.exports = Object.assign(async () => {}, { command: /^kapankah$/i })\n')
   const lama = { 'random/apakah.js': Object.assign(() => {}, { command: /^apakah$/i }) }
-  const { loaded, skipped } = loadForeignPlugins(dir, lama, { logger: { warn: () => {} } })
+  const { loaded, skipped } = loadForeignPlugins(dir, lama, { logger: { warn: () => {} }, manifest: ['rtxzy/kapankah.js'] })
   assert.deepEqual(Object.keys(loaded), ['rtxzy/kapankah.js'])
   assert.deepEqual(skipped, [])
 })
@@ -113,7 +119,7 @@ test('loadForeignPlugins melewati plugin yang bentrok dan mempertahankan yang la
   write(dir, 'rtxzy/apakah.js', 'module.exports = Object.assign(async () => {}, { command: /^apakah$/i })\n')
   const lama = { 'random/apakah.js': Object.assign(() => {}, { command: /^apakah$/i }) }
   const dilewati = []
-  const { loaded, skipped } = loadForeignPlugins(dir, lama, { onSkip: info => dilewati.push(info) })
+  const { loaded, skipped } = loadForeignPlugins(dir, lama, { onSkip: info => dilewati.push(info), manifest: ['rtxzy/apakah.js'] })
   assert.deepEqual(Object.keys(loaded), [])
   assert.equal(skipped.length, 1)
   assert.match(skipped[0].reason, /bentrok/)
@@ -128,7 +134,7 @@ test('loadForeignPlugins melewati hook global dan hasil bukan fungsi', () => {
   write(dir, 'a.js', 'module.exports = Object.assign(async () => {}, { command: "a", all: async () => {} })\n')
   write(dir, 'b.js', 'module.exports = { command: "b" }\n')
   write(dir, 'c.js', 'module.exports = Object.assign(async () => {}, { command: "c" })\n')
-  const { loaded, skipped } = loadForeignPlugins(dir, {}, { logger: { warn: () => {} } })
+  const { loaded, skipped } = loadForeignPlugins(dir, {}, { logger: { warn: () => {} }, manifest: ['a.js', 'b.js', 'c.js'] })
   assert.deepEqual(Object.keys(loaded), ['c.js'])
   assert.deepEqual(skipped.map(s => s.key), ['a.js', 'b.js'])
   assert.match(skipped[0].reason, /hook global/)
@@ -139,7 +145,7 @@ test('loadForeignPlugins memuat plugin ESM .js dalam folder type:module', () => 
   const dir = tempDir()
   write(dir, 'package.json', JSON.stringify({ type: 'module' }) + '\n')
   write(dir, 'rtxzy/kapankah.js', 'let h = async () => {}\nh.command = /^kapankah$/i\nexport default h\n')
-  const { loaded, skipped } = loadForeignPlugins(dir, {}, { logger: { warn: () => {} } })
+  const { loaded, skipped } = loadForeignPlugins(dir, {}, { logger: { warn: () => {} }, manifest: ['rtxzy/kapankah.js'] })
   assert.deepEqual(skipped, [])
   assert.equal(typeof loaded['rtxzy/kapankah.js'], 'function')
   assert.equal(loaded['rtxzy/kapankah.js'].command.test('kapankah'), true)
@@ -149,7 +155,7 @@ test('loadForeignPlugins mengubah modul Richbot config+handler menjadi handler W
   const dir = tempDir()
   write(dir, 'package.json', JSON.stringify({ type: 'module' }) + '\n')
   write(dir, 'richbot-fun/contoh.js', `export const config = { name: 'contoh', alias: ['cth'], category: 'fun' }\nexport async function handler(m, ctx) { await m.reply(ctx.text) }\n`)
-  const { loaded, skipped } = loadForeignPlugins(dir, {}, { logger: { warn: () => {} } })
+  const { loaded, skipped } = loadForeignPlugins(dir, {}, { logger: { warn: () => {} }, manifest: ['richbot-fun/contoh.js'] })
   assert.deepEqual(skipped, [])
   assert.equal(typeof loaded['richbot-fun/contoh.js'], 'function')
   assert.deepEqual(loaded['richbot-fun/contoh.js'].command, ['contoh', 'cth'])
@@ -172,6 +178,7 @@ test('loadForeignPlugins melaporkan plugin yang gagal lewat onError', () => {
   const { loaded } = loadForeignPlugins(dir, {}, {
     onError: (e, key) => gagal.push(key + ': ' + e.message),
     logger: { warn: () => {} },
+    manifest: ['baik.js', 'rusak.js'],
   })
   assert.deepEqual(Object.keys(loaded), ['baik.js'])
   assert.deepEqual(gagal, ['rusak.js: rusak'])

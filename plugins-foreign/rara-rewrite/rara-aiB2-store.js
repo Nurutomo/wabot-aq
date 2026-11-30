@@ -10,7 +10,7 @@
 //    di plugin lama (target-commands).
 const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim()
 const queryOf = (m, text) => clean(text) || clean((m.args || []).join(' ')) || clean((m.text || '').split(/\s+/).slice(1).join(' '))
-const OWNER_WA = '6287761341189'
+const OWNER_WA = (global.owner && global.owner[0]) || ''
 
 function storeB2 () {
   if (!globalThis.__raraB2) globalThis.__raraB2 = {}

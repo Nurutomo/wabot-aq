@@ -5,11 +5,11 @@
 //   wabot-aq: (m, { conn, text, usedPrefix, command }), m.reply.
 // - Nama file diubah jadi lapor.js: plugins/tools/report.js SUDAH ADA di target
 //   (command "report"/"bug"). Command yang dipakai hanya 'lapor'/'saran'.
-// - Nomor owner sumber dibuang; laporan dikirim ke owner target 6287761341189
+// - Nomor owner sumber dibuang; laporan dikirim ke owner target (global.owner[0])
 //   via m.reply(teks, ownerJid) — pola yang sama dipakai plugins/tools/report.js.
 // - userOf di-inline (satu baris). Anti-spam 60 detik per pengirim dipertahankan.
 // - Tanpa API.
-const OWNER_JID = '6287761341189@s.whatsapp.net'
+const OWNER_JID = ((global.owner && global.owner[0]) || '') + '@s.whatsapp.net'
 
 const last = new Map() // anti-spam laporan
 

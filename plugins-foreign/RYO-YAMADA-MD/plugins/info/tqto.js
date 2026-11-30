@@ -6,7 +6,7 @@ let handler = async (m) => {
 *Terima Kasih — wabot-aq*
 
 Bot: *wabot-aq* (Azaelve/wabot-aq)
-Owner: Muhammad — 6287761341189
+Owner: Muhammad — ${(global.owner && global.owner[0]) || ''}
 Base / upstream: Nurutomo/wabot-aq
 Library: Baileys 7
 
