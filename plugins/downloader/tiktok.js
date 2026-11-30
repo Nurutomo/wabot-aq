@@ -45,6 +45,7 @@ let handler = async (m, { conn, args }) => {
 }
 handler.help = ['tiktok', 'tt'].map(v => v + ' <url>')
 handler.tags = ['downloader']
+handler.limit = 2 // Jaky downloader tetap gratis, biaya limit 2 (keputusan 2026-11-30)
 
 handler.command = /^(tt|tik(tok)?(dl)?|ti)$/i
 

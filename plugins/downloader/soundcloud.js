@@ -40,6 +40,7 @@ let handler = async (m, { conn, command, text }) => {
 }
 handler.help = ['sc <judul>', 'scdl <link>']
 handler.tags = ['downloader']
+handler.limit = 2 // Jaky downloader tetap gratis, biaya limit 2 (keputusan 2026-11-30)
 handler.command = /^(sc|soundcloud|scdl|scplay|soundclouddl|so|sou)$/i
 
 module.exports = handler

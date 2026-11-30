@@ -1,3 +1,8 @@
+// MERGE 2026-11-30 (aturan gabung-duplikat): downloader Google Drive yang sama dari
+//   plugins/downloader/gdrive.js (lokal, basis: UX react + caption nama/ukuran/mime)
+//   + plugins-foreign/rara-rewrite/rara-dl-gdrive.js (.gddl; fallback unduhan langsung).
+//   Perintah: gdrive, gdrivedl, gddl, googledrive, gd, go. Backup lokal asli:
+//   plugins/downloader/gdrive.js.bak.20261130-rara-merge
 // Sumber: xorizn-bot (ISC) — src/plugins/downloader/gdrive.js
 //   (port dari 'plugin baru', dijalankan lewat runtime classic sumber)
 // Lisensi: ISC — lihat LICENSE di repo sumber.
@@ -113,15 +118,31 @@ let handler = async (m, { conn, text, usedPrefix, command }) => {
 
     await react('✨')
   } catch (e) {
+    // Fallback (merge rara-dl-gdrive.js 2026-11-30): unduhan langsung uc?export=download
+    try {
+      const _id = (urlMatch[0].match(/\/?id=([^&]+)/i) || urlMatch[0].match(/\/d\/([^/]+)/i) || [])[1]
+      if (_id) {
+        const _direct = await fetch(`https://drive.google.com/uc?export=download&id=${_id}`, { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36' }, signal: AbortSignal.timeout(120000) })
+        const _buf = Buffer.from(await _direct.arrayBuffer())
+        const _type = (_direct.headers.get('content-type') || '').toLowerCase()
+        if (_direct.ok && _buf.length > 500 && !/text\/html/.test(_type)) {
+          const _disp = _direct.headers.get('content-disposition') || ''
+          const _name = decodeURIComponent((_disp.match(/filename="?([^";]+)/) || [])[1] || `gdrive-${_id}`).slice(0, 80)
+          await sock.sendMessage(m.chat, { document: _buf, fileName: _name, mimetype: _type.split(';')[0] || 'application/octet-stream', caption: '📥 *GOOGLE DRIVE DOWNLOADED (fallback)*' }, { quoted: m })
+          await react('✨')
+          return
+        }
+      }
+    } catch {}
     console.error('[GDRIVE ERROR]:', e)
     await react('❌')
     return m.reply(`❌ Gagal mengunduh file Google Drive: ${e.message || e}`)
   }
 }
 
-handler.help = ['gdrive <link>']
+handler.help = ['gdrive <link>', 'gddl <link Google Drive>']
 handler.tags = ['downloader']
-handler.command = /^(gdrive|gdrivedl|googledrive|gd|go)$/i
+handler.command = /^(gdrive|gdrivedl|gddl|googledrive|gd|go)$/i
 handler.limit = true
 
 module.exports = handler

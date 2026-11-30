@@ -1,3 +1,6 @@
+// [Migrasi RYO 2026-11-30] GABUNG: plugins-foreign/RYO-YAMADA-MD/plugins/rpg/ceklevel.js
+// (.ceklvl, info level/XP sederhana) digabung ke sini — fungsi SAMA, implementasi lokal
+// lebih lengkap (progress bar + target mention); perintah 'ceklvl' dipertahankan.
 // [Stage 14 Batch A 2026-11-29] Tulis ulang (CJS) dari richbot
 // plugins/user/level.js. Perbedaan dari sumber: TIDAK memakai database dan
 // sistem pangkat Astral richbot (EXP_PER_LEVEL, claimlevel, boostexp, bonus
@@ -32,7 +35,7 @@ let handler = async (m, { usedPrefix }) => {
     `_Gunakan ${usedPrefix}levelup untuk naik level bila EXP sudah cukup._`
   await m.reply(txt, m.chat, { mentions: [target] })
 }
-handler.help = ['ceklevel [@user]']
+handler.help = ['ceklevel [@user]', 'ceklvl']
 handler.tags = ['xp']
-handler.command = /^(ceklevel|lvl|rank|cekl)$/i
+handler.command = /^(ceklevel|lvl|rank|cekl|ceklvl)$/i
 module.exports = handler

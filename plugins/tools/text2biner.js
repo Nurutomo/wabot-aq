@@ -29,6 +29,6 @@ let handler = async (m, { text, usedPrefix, command }) => {
 }
 handler.help = ['text2biner <teks>', 'texttobinary <teks>']
 handler.tags = ['tools']
-handler.command = /^(text2biner|texttobinary|tex|text)$/i
+handler.command = /^(text2biner|texttobinary|tex|text|texr)$/i
 
 module.exports = handler
