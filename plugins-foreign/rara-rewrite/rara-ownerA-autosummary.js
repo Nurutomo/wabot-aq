@@ -1,0 +1,81 @@
+// [Fase 7 Rewrite 2026-11-29] rara-ownerA-autosummary.js — ORIGINAL rewrite (bukan salinan Rara-AI).
+// Perilaku referensi: Ringkasan grup harian (digest) berbasis AI (owner only)
+
+import axios from 'axios'
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+async function aiChat(system, user, maxTokens = 900) {
+  const prompt = String(user || '').trim()
+  if (!prompt) throw new Error('teks kosong')
+  let lastErr = null
+  try {
+    const r = await axios.post('https://api.free.ai/v1/chat/', { model: 'qwen7b', stream: false, max_tokens: maxTokens, lang: 'id', messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }] }, { headers: { 'content-type': 'application/json', origin: 'https://free.ai', 'user-agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Mobile Safari/537.36', accept: '*/*' }, timeout: 60000, validateStatus: () => true })
+    const c = r.data?.choices?.[0]?.message?.content?.trim()
+    if (r.status === 200 && c) return c
+    lastErr = new Error('free.ai HTTP ' + r.status)
+  } catch (e) { lastErr = e }
+  await sleep(1200)
+  try {
+    const r = await axios.get('https://api.kyio.web.id/api/v2/ai/ai', { params: { q: system + '\n\n' + prompt }, timeout: 60000, headers: { 'User-Agent': UA }, validateStatus: () => true })
+    const d = r.data?.result?.data ?? r.data?.result
+    const t = typeof d === 'string' ? d.trim() : ''
+    if (r.status === 200 && t) return t
+    lastErr = new Error('kyio HTTP ' + r.status)
+  } catch (e) { lastErr = e }
+  await sleep(1200)
+  try {
+    const r = await axios.post('https://text.pollinations.ai/openai', { model: 'openai', messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }] }, { headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, timeout: 60000, validateStatus: () => true })
+    const c = r.data?.choices?.[0]?.message?.content?.trim()
+    if (r.status === 200 && c) return c
+    lastErr = new Error('pollinations HTTP ' + r.status)
+  } catch (e) { lastErr = e }
+  await sleep(1200)
+  const r = await axios.get('https://text.pollinations.ai/' + encodeURIComponent(system + '\n\nPertanyaan: ' + prompt), { params: { model: 'openai' }, timeout: 60000, headers: { 'User-Agent': UA }, validateStatus: () => true })
+  const t = typeof r.data === 'string' ? r.data.trim() : ''
+  if (r.status === 200 && t) return t
+  throw new Error('AI sedang tidak bisa dihubungi (' + String(lastErr?.message || 'error').slice(0, 120) + ')')
+}
+
+import fs from 'fs'
+const STATE_FILE = '/root/wabot/tmp/rara-ownerA-state.json'
+function loadState() { try { return JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')) } catch { return {} } }
+function saveState(s) { try { fs.mkdirSync('/root/wabot/tmp', { recursive: true }); fs.writeFileSync(STATE_FILE, JSON.stringify(s, null, 2)) } catch {} }
+function getKey(k, def) { const s = loadState(); return s[k] === undefined ? def : s[k] }
+function setKey(k, v) { const s = loadState(); s[k] = v; saveState(s); return v }
+
+async function handler(m, { text, command, usedPrefix }) {
+  const raw = String(text || '').trim()
+  const [sub, ...rest] = raw.split(/\s+/)
+  const act = (sub || '').toLowerCase()
+  try {
+    if (act === 'on' || act === 'off') {
+      const jam = rest[0] || '20:00'
+      setKey('autosummary:enabled', act === 'on')
+      if (act === 'on') setKey('autosummary:jam', jam)
+      return m.reply(`✅ Auto-Summary: *${act === 'on' ? 'ON (tiap hari ' + jam + ')' : 'OFF'}*` + (act === 'on' ? '\nCatatan: digest otomatis butuh riwayat pesan + hook dispatcher (belum dihubungkan).' : ''))
+    }
+    if (act === 'status') {
+      return m.reply(`📰 *Auto-Summary*\nStatus: ${getKey('autosummary:enabled', false) ? '🟢 ON' : '⚪ OFF'}\nJadwal: ${getKey('autosummary:jam', '20:00')} WIB\n\nRingkasan manual: tempel log/teks chat setelah perintah ${usedPrefix}autosummary`)
+    }
+    if (!raw) return m.reply(`Pakai: ${usedPrefix}autosummary <teks/log chat yang mau diringkas>\nAtur jadwal: ${usedPrefix}autosummary on 20:00`)
+    await m.reply('📰 Merangkum...')
+    const out = await aiChat('Kamu peringkas grup WhatsApp. Buat ringkasan dari log/teks berikut: 3-6 poin penting (keputusan, info, pertanyaan belum terjawab), bahasa Indonesia, ringkas, tanpa mengarang isi yang tidak ada di teks.', raw.slice(0, 4000), 800)
+    return m.reply(`📰 *Ringkasan Grup*\n\n${out}`)
+  } catch (e) {
+    return m.reply('❌ ' + String(e?.message || e).slice(0, 200))
+  }
+}
+const config = {
+  name: 'autosummary',
+  alias: ["adigest", "tsmm", "adi"],
+  category: 'owner',
+  description: 'Ringkasan grup harian (digest) berbasis AI (owner only)',
+  usage: '.autosummary <teks/log> | .autosummary on/off [jam]',
+  isOwner: true,
+}
+handler.command = ["autosummary", "adigest", "adi", "tsmm"]
+handler.help = ["autosummary <teks/log>", "autosummary on/off [jam]", "autosummary status"]
+handler.tags = ['owner']
+handler.owner = true
+export { config, handler }
+export default handler

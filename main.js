@@ -1,10 +1,9 @@
 require('./config.js')
-const { WAConnection: _WAConnection } = require('@adiwajshing/baileys')
 const cloudDBAdapter = require('./lib/cloudDBAdapter')
 const { generate } = require('qrcode-terminal')
 const syntaxerror = require('syntax-error')
-const simple = require('./lib/simple')
-//  const logs = require('./lib/logs')
+const wa = require('./lib/wa')
+const { detachListeners, reconnectDelay } = require('./lib/wa/lifecycle')
 const { promisify } = require('util')
 const yargs = require('yargs/yargs')
 const Readline = require('readline')
@@ -12,6 +11,13 @@ const cp = require('child_process')
 const _ = require('lodash')
 const path = require('path')
 const fs = require('fs')
+const pluginLoader = require('./lib/plugin-loader')
+// Onboarding (wizard + pre-flight + laporan startup + progress bar) — lib/setup-wizard.js,
+// lib/preflight.js, lib/startup-report.js, lib/progress-bar.js. Dipakai wiring di bawah.
+const { parseSetupFlag, isFirstRun, runWizard, finishSetup, chooseStartAction } = require('./lib/setup-wizard')
+const { runPreflight, summarizePreflight } = require('./lib/preflight')
+const { collectSystemInfo, buildStartupMessage, sendStartupReport } = require('./lib/startup-report')
+const { createProgressBar } = require('./lib/progress-bar')
 var low
 try {
   low = require('lowdb')
@@ -21,14 +27,11 @@ try {
 const { Low, JSONFile } = low
 
 const rl = Readline.createInterface(process.stdin, process.stdout)
-const WAConnection = simple.WAConnection(_WAConnection)
-
 
 global.API = (name, path = '/', query = {}, apikeyqueryname) => (name in global.APIs ? global.APIs[name] : name) + path + (query || apikeyqueryname ? '?' + new URLSearchParams(Object.entries({ ...query, ...(apikeyqueryname ? { [apikeyqueryname]: global.APIKeys[name in global.APIs ? global.APIs[name] : name] } : {}) })) : '')
 global.timestamp = {
   start: new Date
 }
-// global.LOGGER = logs()
 const PORT = process.env.PORT || 3000
 global.opts = new Object(yargs(process.argv.slice(2)).exitProcess(false).parse())
 
@@ -41,75 +44,181 @@ global.db = new Low(
 )
 global.DATABASE = global.db // Backwards Compatibility
 
-global.conn = new WAConnection()
-conn.version = [2, 2143, 3]
-let authFile = opts['session'] ? opts['session'] + '.json' : `session.data.json`
-if (fs.existsSync(authFile)) conn.loadAuthInfo(authFile)
-if (opts['trace']) conn.logger.level = 'trace'
-if (opts['debug']) conn.logger.level = 'debug'
-if (opts['big-qr']) conn.on('qr', qr => generate(qr, { small: false }))
-if (!opts['test']) setInterval(async () => {
-  await global.db.write()
-}, 60 * 1000) // Save every minute
-if (opts['server']) require('./server')(global.conn, PORT)
-
-conn.user = {
-  jid: '',
-  name: '',
-  phone: {}
-}
+// === Onboarding: first-run wizard + pre-flight check (wiring v1) ===
+// Berjalan sebelum API lokal dimulai dan sebelum connect. Hasilnya disimpan
+// di global.__onboarding (Promise); startConnection() menunggu promise ini.
+// Mode --test dilewati: tidak ada wizard, preflight, bar, atau laporan.
+// NOTE: blok ini memakai `pairingPhone` (let) dan `authDir` — keduanya baru
+// dideklarasi di bawah, tapi hanya dipakai SETELAH await, jadi aman.
+global.__onboarding = null
+global.__preflightResult = null
+global.__pendingFinishSetup = null
+global.__startupReportSent = false
+global.__pluginsLoaded = false
 if (opts['test']) {
-  conn.user = {
-    jid: '2219191@s.whatsapp.net',
-    name: 'test',
-    phone: {}
-  }
-  conn.prepareMessageMedia = (buffer, mediaType, options = {}) => {
-    return {
-      [mediaType]: {
-        url: '',
-        mediaKey: '',
-        mimetype: options.mimetype || '',
-        fileEncSha256: '',
-        fileSha256: '',
-        fileLength: buffer.length,
-        seconds: options.duration,
-        fileName: options.filename || 'file',
-        gifPlayback: options.mimetype == 'image/gif' || undefined,
-        caption: options.caption,
-        ptt: options.ptt
+  global.__onboarding = Promise.resolve()
+} else {
+  // Progress bar dibuat di sini (sebelum preflight) supaya onProgress
+  // preflight bisa menggerakkan bar. Bar TIDAK menggambar apa-apa selama
+  // wizard (tidak ada advance/update saat prompt). Di service (bukan TTY)
+  // bar berubah jadi log satu baris per tahap.
+  global.__startupBar = createProgressBar({ total: 5 })
+  global.__onboarding = (async () => {
+    const configPath = path.join(__dirname, 'config.js')
+    const setupFlag = parseSetupFlag(process.argv)
+    const firstRun = isFirstRun(configPath)
+    const interactive = !!process.stdin.isTTY
+    const askLine = (q) => new Promise((resolve) => rl.question(q, resolve))
+    const fmtIssue = (it) => {
+      if (typeof it === 'string') return it
+      if (it && typeof it === 'object') {
+        const name = it.name || it.item || it.plugin || it.check || it.title || it.id || ''
+        const reason = it.reason || it.detail || it.message || it.error || ''
+        return name ? (reason ? name + ' — ' + reason : name) : JSON.stringify(it)
+      }
+      return String(it)
+    }
+    const readStoredBotNumber = () => {
+      try {
+        if (global.botNumber) return String(global.botNumber)
+        const src = fs.readFileSync(configPath, 'utf8')
+        const m = src.match(/botNumber\s*[:=]\s*['"](\d+)['"]/)
+        return m ? m[1] : null
+      } catch (e) { return null }
+    }
+    if (setupFlag || firstRun) {
+      if (!interactive) {
+        console.error('[setup] Bot belum di-setup dan terminal tidak interaktif. Jalankan `node index.js --setup` di terminal, lalu restart bot.')
+        process.exit(1)
+      }
+      const result = await runWizard({ configPath, rl })
+      if (result.method === 'pairing' && result.botNumber) {
+        opts['pairing'] = result.botNumber
+        pairingPhone = result.botNumber
+      }
+      global.__pendingFinishSetup = { owner: result.owner, botNumber: result.botNumber || null }
+    } else if (interactive) {
+      // Sudah ter-setup: tawarkan lanjut atau ganti nomor (hanya di terminal).
+      // Di service (systemd, bukan TTY) menu dilewati supaya bot tidak menggantung.
+      const action = await chooseStartAction(rl, { configured: true })
+      if (action === 'change') {
+        const oldBot = readStoredBotNumber()
+        const result = await runWizard({ configPath, rl })
+        if (result.method === 'pairing' && result.botNumber) {
+          opts['pairing'] = result.botNumber
+          pairingPhone = result.botNumber
+        }
+        if (result.botNumber && oldBot && result.botNumber !== oldBot) {
+          console.log('')
+          console.log('Nomor bot diganti. Sesi WhatsApp lama (folder ' + authDir + '/) hanya cocok untuk nomor lama.')
+          console.log('Kalau sesi lama tidak dihapus, bot bisa gagal terhubung sebagai nomor baru.')
+          const answer = await askLine('Ketik YA untuk hapus sesi lama: ')
+          if (String(answer).trim().toUpperCase() === 'YA') {
+            try {
+              fs.rmSync(path.join(__dirname, authDir), { recursive: true, force: true })
+              console.log('[setup] sesi lama (' + authDir + '/) dihapus.')
+            } catch (e) {
+              console.error('[setup] gagal menghapus sesi lama:', e.message)
+            }
+          } else {
+            console.log('[setup] sesi lama dipertahankan. Kalau bot gagal terhubung, hapus folder ' + authDir + '/ lalu restart.')
+          }
+        }
+        global.__pendingFinishSetup = { owner: result.owner, botNumber: result.botNumber || null }
       }
     }
-  }
+    // Pre-flight check: error kritis -> jangan start bot rusak.
+    // onProgress menggerakkan progress bar per unit yang dicek (progres nyata).
+    const preflightResult = runPreflight(__dirname, (info) => {
+      if (global.__startupBar && info) {
+        global.__startupBar.update('Pre-flight ' + (info.done || 0) + '/' + (info.total || 0))
+      }
+    })
+    global.__preflightResult = preflightResult
+    let summary = { work: [], needFix: [], needMaintenance: [] }
+    try { summary = summarizePreflight(preflightResult) || summary } catch (e) { /* pakai ringkasan kosong */ }
+    if (!preflightResult.ok) {
+      console.error('[preflight] GAGAL — bot tidak dijalankan. Perbaiki dulu masalah ini:')
+      ;(summary.needFix || []).forEach((it) => console.error('  - ' + fmtIssue(it)))
+      console.error('[preflight] Setelah diperbaiki, restart bot.')
+      process.exit(1)
+    }
+    if ((summary.needFix && summary.needFix.length) || (summary.needMaintenance && summary.needMaintenance.length)) {
+      console.warn('[preflight] Peringatan: ada plugin yang perlu perbaikan/maintenance. Bot tetap jalan; detail ada di laporan startup.')
+    }
+  })()
+}
 
-  conn.sendMessage = async (chatId, content, type, opts = {}) => {
-    let message = await conn.prepareMessageContent(content, type, opts)
-    let waMessage = await conn.prepareMessageFromContent(chatId, message, opts)
-    if (type == 'conversation') waMessage.key.id = require('crypto').randomBytes(16).toString('hex').toUpperCase()
+/**
+ * Nomor untuk metode pairing code, mis. `node . --pairing 628xxxxxxxxxx`.
+ * Tanpa opsi ini bot memakai QR seperti biasa.
+ */
+// `let` (bukan const): wizard bisa mengganti nomor bot sebelum connect.
+let pairingPhone = opts['pairing'] || opts['pairing-code'] || process.env.WA_PAIRING_NUMBER || ''
+const authDir = opts['session'] || process.env.WA_AUTH_DIR || 'wa-auth'
+
+global.conn = null
+let conn = null
+
+if (opts['test']) {
+  // Mode uji tanpa koneksi WhatsApp: socket palsu agar plugin tetap termuat.
+  const { LegacyClient } = require('./lib/wa/legacy')
+  const fakeSocket = { ev: { on() { } }, sendMessage: async () => ({ key: { id: 'TEST' } }) }
+  conn = new LegacyClient(fakeSocket)
+  conn.user = { jid: '2219191@s.whatsapp.net', name: 'test', phone: {} }
+  global.conn = conn
+  rl.on('line', line => {
     conn.emit('chat-update', {
       jid: conn.user.jid,
       hasNewMessage: true,
       count: 1,
-      messages: {
-        all() {
-          return [waMessage]
-        }
-      }
+      messages: { all: () => [{ chat: conn.user.jid, sender: conn.user.jid, text: line.trim(), mtype: 'conversation', msg: {}, key: { remoteJid: conn.user.jid, fromMe: false }, reply: () => { } }] }
     })
-  }
-  rl.on('line', line => conn.sendMessage('123@s.whatsapp.net', line.trim(), 'conversation'))
+  })
 } else {
   rl.on('line', line => {
-    process.send(line.trim())
-  })
-  conn.connect().then(async () => {
-    if (global.db.data == null) await loadDatabase()
-    fs.writeFileSync(authFile, JSON.stringify(conn.base64EncodedAuthInfo(), null, '\t'))
-    global.timestamp.connect = new Date
+    if (process.send) process.send(line.trim())
   })
 }
+
+if (!opts['test']) setInterval(async () => {
+  await global.db.write()
+}, 60 * 1000) // Save every minute
+
+// Reset limit harian (00:00 WIB): isi ulang limit semua user ke 10.
+// Yang sudah di atas 100 (beli limit pakai XP) tidak dikurangi.
+// WIB = UTC+7; server ini UTC, jadi dihitung dari offset eksplisit.
+const DAILY_LIMIT = 10
+function msUntilNextMidnightWIB() {
+  const now = new Date()
+  const wibNow = new Date(now.getTime() + (7 * 60 + now.getTimezoneOffset()) * 60000)
+  const next = new Date(wibNow)
+  next.setHours(24, 0, 0, 0)
+  return next - wibNow
+}
+function resetDailyLimit() {
+  if (!global.db || !global.db.data || !global.db.data.users) return
+  let n = 0
+  for (const jid in global.db.data.users) {
+    const u = global.db.data.users[jid]
+    if (!u || typeof u !== "object") continue
+    if (typeof u.limit !== "number" || u.limit < DAILY_LIMIT) { u.limit = DAILY_LIMIT; n++ }
+  }
+  console.log(`[limit] reset harian 00:00 WIB: ${n} user diisi ke ${DAILY_LIMIT}`)
+  if (global.db.write) global.db.write().catch(console.error)
+}
+if (!opts["test"]) {
+  const firstInMs = msUntilNextMidnightWIB()
+  const firstAt = new Date(Date.now() + firstInMs)
+  console.log(`[limit] reset harian berikutnya: ${firstAt.toISOString()} (00:00 WIB)`)
+  setTimeout(() => { resetDailyLimit(); setInterval(resetDailyLimit, 24 * 60 * 60 * 1000) }, firstInMs)
+}
+if (opts['server']) require('./server')(global.conn, PORT)
+// API lokal dimulai setelah onboarding (lihat lanjutan __onboarding di bawah).
+// Di mode --test onboarding dilewati, jadi API lokal tetap dimulai di sini.
+if (opts['test']) require('./lib/localapi').start(global.localAPIPort)
+
 process.on('uncaughtException', console.error)
-// let strQuot = /(["'])(?:(?=(\\?))\2.)*?\1/
 
 loadDatabase()
 async function loadDatabase() {
@@ -130,10 +239,14 @@ let isInit = true
 global.reloadHandler = function () {
   let handler = require('./handler')
   if (!isInit) {
-    conn.off('chat-update', conn.handler)
-    conn.off('message-delete', conn.onDelete)
-    conn.off('group-participants-update', conn.onParticipantsUpdate)
-    conn.off('CB:action,,call', conn.onCall)
+    // Setelah reconnect `conn` adalah socket baru yang belum punya handler,
+    // jadi listener lama hanya dilepas bila memang pernah terpasang.
+    detachListeners(conn, [
+      ['chat-update', conn.handler],
+      ['message-delete', conn.onDelete],
+      ['group-participants-update', conn.onParticipantsUpdate],
+      ['CB:action,,call', conn.onCall],
+    ])
   }
   conn.welcome = 'Hai, @user!\nSelamat datang di grup @subject\n\n@desc'
   conn.bye = 'Selamat tinggal @user!'
@@ -147,77 +260,197 @@ global.reloadHandler = function () {
   conn.on('message-delete', conn.onDelete)
   conn.on('group-participants-update', conn.onParticipantsUpdate)
   conn.on('CB:action,,call', conn.onCall)
-  if (isInit) {
-    conn.on('error', conn.logger.error)
-    conn.on('close', () => {
-      setTimeout(async () => {
-        try {
-          if (conn.state === 'close') {
-            if (fs.existsSync(authFile)) await conn.loadAuthInfo(authFile)
-            await conn.connect()
-            fs.writeFileSync(authFile, JSON.stringify(conn.base64EncodedAuthInfo(), null, '\t'))
-            global.timestamp.connect = new Date
-          }
-        } catch (e) {
-          conn.logger.error(e)
-        }
-      }, 5000)
-    })
-  }
   isInit = false
+  console.log('[wa] handler terpasang (chat-update, message-delete, participants, call)')
   return true
 }
 
-// Plugin Loader
+let reconnectAttempt = 0
+let reconnectTimer = null
+/**
+ * Jadwalkan reconnect dengan jeda eksponensial. Hanya satu jadwal aktif, dan
+ * listener `close` dipasang pada setiap socket baru di startConnection().
+ */
+function scheduleReconnect() {
+  if (opts['test'] || reconnectTimer) return
+  const delay = reconnectDelay(reconnectAttempt++)
+  console.warn(`[wa] koneksi tertutup, mencoba lagi dalam ${delay} ms`)
+  reconnectTimer = setTimeout(async () => {
+    reconnectTimer = null
+    try {
+      await startConnection()
+      reconnectAttempt = 0
+    } catch (e) {
+      console.error('[wa] reconnect gagal:', e.message)
+      scheduleReconnect()
+    }
+  }, delay)
+  return delay
+}
+
+/**
+ * Buka koneksi WhatsApp (pairing code atau QR) lalu pasang handler.
+ */
+async function startConnection() {
+  conn = await wa.connect({
+    phone: pairingPhone,
+    authDir,
+    logger: console,
+    onQR: qr => generate(qr, { small: false }),
+    onPairingCode: (code, phone) => {
+      console.log('\n==================================================')
+      console.log('  KODE PAIRING WHATSAPP untuk +' + phone)
+      console.log('  ' + code)
+      console.log('  Masukkan di WhatsApp > Perangkat tertaut >')
+      console.log('  Tautkan dengan nomor telepon.')
+      console.log('==================================================\n')
+      try {
+        fs.writeFileSync(path.join(__dirname, 'pairing-code.txt'), code + '\n')
+      } catch (e) { }
+    },
+  })
+  global.conn = conn
+  if (opts['server']) require('./server')(global.conn, PORT)
+  // Siklus hidup dipasang per socket: tanpa ini, socket hasil reconnect tidak
+  // pernah punya listener `close` dan bot berhenti menyambung ulang.
+  conn.on('error', console.error)
+  conn.on('close', status => {
+    console.warn('[wa] koneksi ditutup', status === undefined ? '' : `(status ${status})`)
+    scheduleReconnect()
+  })
+  conn.on('open', async () => {
+    global.timestamp.connect = new Date
+    reconnectAttempt = 0
+    console.log('[wa] terhubung sebagai', conn.user.jid)
+    // Debug per-plugin: simpan JID bot untuk masking nomor bot.
+    try { require('./lib/plugin-debug').setBotJid(conn.user && conn.user.jid) } catch {}
+    if (global.__startupReportSent) return
+    global.__startupReportSent = true
+    // Setup dicatat selesai setelah koneksi pertama berhasil.
+    if (global.__pendingFinishSetup) {
+      try {
+        finishSetup(path.join(__dirname, 'config.js'), global.__pendingFinishSetup)
+      } catch (e) {
+        console.error('[setup] finishSetup gagal:', e.message)
+      }
+      global.__pendingFinishSetup = null
+    }
+    if (global.__startupBar) global.__startupBar.advance('Menghubungkan WA')
+    // Laporan startup (sekali saja; gagal kirim tidak boleh mematikan bot).
+    try {
+      const preflightResult = global.__preflightResult
+      const summary = preflightResult ? summarizePreflight(preflightResult) : { work: [], needFix: [], needMaintenance: [] }
+      const system = collectSystemInfo()
+      const ownerJid = (global.owner && global.owner[0] ? String(global.owner[0]) : '') + '@s.whatsapp.net'
+      const message = buildStartupMessage({
+        preflight: preflightResult,
+        summary,
+        system,
+        botJid: conn.user && conn.user.jid ? conn.user.jid : '',
+        ownerJid,
+        deadApis: global.__deadApis || [],
+        workPlugins: Object.keys(global.plugins || {}),
+      })
+      const sent = await sendStartupReport(conn, ownerJid, message)
+      console.log(sent ? '[startup-report] laporan terkirim ke owner' : '[startup-report] laporan gagal terkirim (bot tetap jalan)')
+    } catch (e) {
+      console.error('[startup-report] gagal:', e.message)
+    }
+    if (global.__startupBar) global.__startupBar.finish('Siap — bot sudah online')
+  })
+  global.reloadHandler()
+}
+
+if (!opts['test']) {
+  // Tunggu onboarding (wizard + pre-flight) sebelum API lokal & connect.
+  global.__onboarding.then(() => {
+    // Bar sudah dibuat sebelum preflight (supaya onProgress bisa menggerakkannya).
+    const bar = global.__startupBar || createProgressBar({ total: 5 })
+    global.__startupBar = bar
+    bar.advance('Pre-flight check')
+    if (global.__pluginsLoaded) bar.advance('Memuat plugin')
+    else bar.log('[startup] peringatan: plugin belum termuat saat lanjut ke API lokal')
+    require('./lib/localapi').start(global.localAPIPort)
+    bar.advance('API lokal')
+    return startConnection()
+  }).catch(e => {
+    if (global.__startupBar) global.__startupBar.log('[wa] gagal memulai koneksi: ' + (e && e.message ? e.message : e))
+    console.error('[wa] gagal memulai koneksi:', e)
+  })
+}
+
+// Plugin Loader (lib/plugin-loader.js) — rekursif, kunci = path relatif
 let pluginFolder = path.join(__dirname, 'plugins')
-let pluginFilter = filename => /\.js$/.test(filename)
-global.plugins = {}
-for (let filename of fs.readdirSync(pluginFolder).filter(pluginFilter)) {
+global.plugins = pluginLoader.loadPlugins(pluginFolder, {
+  onError: (e, key) => { console.error(`gagal memuat plugin '${key}':`, e); try { require('./lib/plugin-debug').recordLoad({ file: key, source: 'local', status: 'failed' }) } catch {} }
+})
+// Plugin asing (ESM dari repo lain, mis. RTXZY-MD) — lib/plugin-compat.js.
+// Tinggal di plugins-foreign/ (di luar plugins/), dimuat berdampingan dan
+// TIDAK PERNAH menimpa plugin lama: yang bentrok perintah dilewati dengan
+// log peringatan. Folder ini tidak dipantau watcher; ubah plugin asing lalu
+// restart bot. Lihat handoff ~/workspace/wabot-adapter-handoff.md.
+const pluginCompat = require('./lib/plugin-compat')
+const foreignFolder = path.join(__dirname, 'plugins-foreign')
+const foreign = pluginCompat.loadForeignPlugins(foreignFolder, global.plugins, {
+  onError: (e, key) => { console.error(`gagal memuat plugin asing '${key}':`, e); try { require('./lib/plugin-debug').recordLoad({ file: key, source: 'foreign', status: 'failed' }) } catch {} },
+  onSkip: info => { console.warn(`[compat] lewati plugin asing '${info.key}': ${info.reason}`); try { require('./lib/plugin-debug').recordLoad({ file: info.key, source: 'foreign', status: 'skipped' }) } catch {} },
+})
+Object.assign(global.plugins, foreign.loaded)
+console.log(`[compat] plugin asing: ${Object.keys(foreign.loaded).length} dimuat, ${foreign.skipped.length} dilewati`)
+// Debug per-plugin: catat status muat awal semua plugin (lokal + asing).
+// Kunci = path relatif; source ditentukan dari kunci (isLocal).
+for (const [key, plugin] of Object.entries(global.plugins)) {
   try {
-    global.plugins[filename] = require(path.join(pluginFolder, filename))
-  } catch (e) {
-    conn.logger.error(e)
-    delete global.plugins[filename]
-  }
+    const _dbg = require('./lib/plugin-debug')
+    _dbg.recordLoad({ file: key, command: plugin && plugin.command != null ? String(plugin.command) : key, source: _dbg.isLocal(key) ? 'local' : 'foreign', status: plugin && plugin.disabled ? 'disabled' : 'loaded' })
+  } catch {}
 }
 console.log(Object.keys(global.plugins))
+global.__pluginsLoaded = true
 global.reload = (_event, filename) => {
-  if (pluginFilter(filename)) {
-    let dir = path.join(pluginFolder, filename)
-    if (dir in require.cache) {
-      delete require.cache[dir]
-      if (fs.existsSync(dir)) conn.logger.info(`re - require plugin '${filename}'`)
-      else {
-        conn.logger.warn(`deleted plugin '${filename}'`)
-        return delete global.plugins[filename]
-      }
-    } else conn.logger.info(`requiring new plugin '${filename}'`)
-    let err = syntaxerror(fs.readFileSync(dir), filename)
-    if (err) conn.logger.error(`syntax error while loading '${filename}'\n${err}`)
-    else try {
-      global.plugins[filename] = require(dir)
-    } catch (e) {
-      conn.logger.error(e)
-    } finally {
-      global.plugins = Object.fromEntries(Object.entries(global.plugins).sort(([a], [b]) => a.localeCompare(b)))
+  let key = pluginLoader.toPluginKey(filename)
+  if (!key) return
+  let dir = path.join(pluginFolder, key)
+  if (dir in require.cache) {
+    delete require.cache[dir]
+    if (fs.existsSync(dir)) console.info(`re - require plugin '${key}'`)
+    else {
+      console.warn(`deleted plugin '${key}'`)
+      try { require('./lib/plugin-debug').removePlugin(key) } catch {}
+      return delete global.plugins[key]
     }
+  } else console.info(`requiring new plugin '${key}'`)
+  let err = syntaxerror(fs.readFileSync(dir), key)
+  if (err) {
+    console.error(`syntax error while loading '${key}'\n${err}`)
+    try { require('./lib/plugin-debug').recordLoad({ file: key, source: 'local', status: 'failed' }) } catch {}
+  }
+  else try {
+    global.plugins[key] = pluginLoader.normalizePlugin(require(dir))
+    // Debug per-plugin: catat muat ulang berhasil.
+    try { const _dbg = require('./lib/plugin-debug'); const _p = global.plugins[key]; _dbg.recordLoad({ file: key, command: _p && _p.command != null ? String(_p.command) : key, source: _dbg.isLocal(key) ? 'local' : 'foreign', status: _p && _p.disabled ? 'disabled' : 'loaded' }) } catch {}
+  } catch (e) {
+    console.error(e)
+    try { require('./lib/plugin-debug').recordLoad({ file: key, source: 'local', status: 'failed' }) } catch {}
+  } finally {
+    global.plugins = Object.fromEntries(Object.entries(global.plugins).sort(([a], [b]) => a.localeCompare(b)))
   }
 }
 Object.freeze(global.reload)
-fs.watch(path.join(__dirname, 'plugins'), global.reload)
-global.reloadHandler()
+pluginLoader.watchPlugins(pluginFolder, global.reload)
+if (opts['test']) global.reloadHandler()
 
 
 
 // Quick Test
 async function _quickTest() {
   let test = await Promise.all([
-    cp.spawn('ffmpeg'),
-    cp.spawn('ffprobe'),
+    cp.spawn('ffmpeg', ['-version']),
+    cp.spawn('ffprobe', ['-version']),
     cp.spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-filter_complex', 'color', '-frames:v', '1', '-f', 'webp', '-']),
-    cp.spawn('convert'),
-    cp.spawn('magick'),
-    cp.spawn('gm'),
+    cp.spawn('convert', ['-version']),
+    cp.spawn('magick', ['-version']),
+    cp.spawn('gm', ['-version']),
   ].map(p => {
     return Promise.race([
       new Promise(resolve => {
@@ -243,11 +476,11 @@ async function _quickTest() {
   require('./lib/sticker').support = s
   Object.freeze(global.support)
 
-  if (!s.ffmpeg) conn.logger.warn('Please install ffmpeg for sending videos (pkg install ffmpeg)')
-  if (s.ffmpeg && !s.ffmpegWebp) conn.logger.warn('Stickers may not animated without libwebp on ffmpeg (--enable-ibwebp while compiling ffmpeg)')
-  if (!s.convert && !s.magick && !s.gm) conn.logger.warn('Stickers may not work without imagemagick if libwebp on ffmpeg doesnt isntalled (pkg install imagemagick)')
+  if (!s.ffmpeg) console.warn('Please install ffmpeg for sending videos (pkg install ffmpeg)')
+  if (s.ffmpeg && !s.ffmpegWebp) console.warn('Stickers may not animated without libwebp on ffmpeg (--enable-ibwebp while compiling ffmpeg)')
+  if (!s.convert && !s.magick && !s.gm) console.warn('Stickers may not work without imagemagick if libwebp on ffmpeg doesnt isntalled (pkg install imagemagick)')
 }
 
 _quickTest()
-  .then(() => conn.logger.info('Quick Test Done'))
+  .then(() => console.info('Quick Test Done'))
   .catch(console.error)

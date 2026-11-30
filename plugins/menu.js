@@ -1,6 +1,7 @@
 let fs = require('fs')
 let path = require('path')
 let levelling = require('../lib/levelling')
+let theme = require('../lib/theme')
 let tags = {
   'main': 'Main',
   'game': 'Game',
@@ -26,12 +27,29 @@ let tags = {
   'host': 'Host',
   'advanced': 'Advanced',
   'info': 'Info',
+  'ekonomi': 'Ekonomi',
   '': 'No Category',
+}
+
+// Kategori yang sebenarnya sama tapi beda ejaan/huruf besar di sumber
+// (lokal vs repo asing): samakan ke satu bentuk kanonik supaya tidak
+// muncul dua kali di menu. Kunci + nilai huruf kecil semua.
+const tagAliases = {
+  'download': 'downloader',
+  'exp': 'xp',
+  'economy': 'ekonomi',
+}
+// Normalisasi satu tag: buang spasi, huruf kecil, lalu samakan alias.
+function canonicalTag(tag) {
+  if (!tag) return tag
+  const t = String(tag).trim().toLowerCase()
+  return tagAliases[t] || t
 }
 const defaultMenu = {
   before: `
-╭─「 %me 」
+╭─「 🥀 %me 👁️ 」
 │ Hai, %name!
+│ 🩸 Higanbana mekar di kegelapan
 │
 │ Tersisa *%limit Limit*
 │ Role *%role*
@@ -48,15 +66,125 @@ const defaultMenu = {
 │ %github
 ╰────
 %readmore`.trimStart(),
-  header: '╭─「 %category 」',
-  body: '│ • %cmd %islimit %isPremium',
+  header: '╭─「 🥀 %category 」',
+  body: '│  ◦ %cmd %islimit %isPremium',
   footer: '╰────\n',
   after: `
 *%npmname@^%version*
 ${'```%npmdesc```'}
+
+🥀 *wabot-aq*
 `,
 }
-let handler = async (m, { conn, usedPrefix: _p }) => {
+
+// Kategori yang benar-benar punya command (tag kosong dilewati), urut abjad,
+// beserta jumlah baris command yang akan dirender di tiap kategori.
+function helpLineCount(menu) {
+  const h = menu.help
+  if (!h) return 0
+  if (Array.isArray(h)) return h.filter(x => x !== undefined && x !== null).length
+  return 1
+}
+function visibleCategories(help) {
+  const counts = new Map()
+  for (const menu of help) {
+    if (!menu || !menu.tags || !menu.help) continue
+    const n = helpLineCount(menu)
+    if (!n) continue
+    for (const tag of menu.tags) {
+      if (!tag) continue
+      counts.set(tag, (counts.get(tag) || 0) + n)
+    }
+  }
+  return [...counts.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([tag, count]) => ({ tag, count }))
+}
+
+// Baris-baris command untuk sekumpulan plugin (dipakai tampilan kategori + all).
+// Prefix ganda dicegah: help yang sudah berawalan titik dibersihkan dulu.
+function renderCommandLines(menus, body) {
+  return menus.map(menu => {
+    return menu.help.map(help => {
+      return body.replace(/%cmd/g, menu.prefix ? help : '%p' + String(help).replace(/^\.+/, ''))
+        .replace(/%islimit/g, menu.limit ? '(Limit)' : '')
+        .replace(/%isPremium/g, menu.premium ? '(Premium)' : '')
+        .trim()
+    }).join('\n')
+  }).join('\n')
+}
+
+// Tampilan indeks: sapaan + info bot + DAFTAR MENU (`.menu` tanpa argumen).
+// Tiap kategori menampilkan jumlah command-nya, supaya daftar ini jelas
+// dibangun dari data bot yang sedang jalan (bukan teks statis).
+// Tema higanbana: header bunga + mata ghoul, seksi berpenanda, brand footer.
+function renderIndex({ name, uptime, date, time, prefix, categories, total }) {
+  const lines = categories.map(({ tag, count }) => theme.bullet(`.menu ${tag} (${count})`))
+  return [
+    theme.header('👁️ MENU'),
+    theme.line(`Hi @${name}`),
+    theme.line(`I am an automated system (WhatsApp Bot) that can help to do something, search and get data / information only through WhatsApp.`),
+    theme.line(''),
+    theme.line(`◦ *Library:* Baileys`),
+    theme.line(`◦ *Function:* Assistant`),
+    theme.line(''),
+    theme.section('STATUS'),
+    theme.line(`◦ Uptime : ${uptime}`),
+    theme.line(`◦ Tanggal : ${date}`),
+    theme.line(`◦ Waktu : ${time}`),
+    theme.line(`◦ Prefix Used : *[ ${prefix} ]*`),
+    theme.line(''),
+    theme.section('DAFTAR MENU'),
+    theme.bullet(`.menu all (${total})`),
+    ...lines,
+    theme.line(''),
+    theme.line(`Total: ${total} command • ${categories.length} kategori`),
+    theme.line(''),
+    theme.line(`*Note:* Ketik .menu <category> untuk melihat menu spesifik`),
+    theme.line(`Contoh: .menu tools`),
+    theme.footer(),
+    ``,
+    theme.brandFooter(),
+  ].join('\n')
+}
+
+// Tampilan satu kategori (`.menu <category>`). Memakai template
+// header/body/footer yang sama dengan menu lama, jadi kustomisasi
+// lewat `conn.menu` (setmenu) tetap berlaku.
+function renderCategory(tag, label, help, header, body, footer) {
+  const menus = help.filter(menu => menu.tags && menu.tags.includes(tag) && menu.help)
+  return [
+    header.replace(/%category/g, label),
+    renderCommandLines(menus, body),
+    footer.trimEnd(),
+    ``,
+    `Ketik .menu untuk daftar kategori`,
+    theme.brandFooter(),
+  ].join('\n')
+}
+
+// Tampilan lengkap (`.menu all`). Perilaku lama, tidak diubah.
+function renderAll({ before, header, body, footer, after, help }) {
+  return [
+    before,
+    ...Object.keys(tags).map(tag => {
+      return header.replace(/%category/g, tags[tag]) + '\n' + [
+        ...help.filter(menu => menu.tags && menu.tags.includes(tag) && menu.help).map(menu => {
+          return menu.help.map(help => {
+            return body.replace(/%cmd/g, menu.prefix ? help : '%p' + String(help).replace(/^\.+/, ''))
+              .replace(/%islimit/g, menu.limit ? '(Limit)' : '')
+              .replace(/%isPremium/g, menu.premium ? '(Premium)' : '')
+              .trim()
+          }).join('\n')
+        }),
+        footer
+      ].join('\n')
+    }),
+    after
+  ].join('\n')
+}
+
+let handler = async (m, { conn, usedPrefix: _p, args }) => {
   try {
     let package = JSON.parse(await fs.promises.readFile(path.join(__dirname, '../package.json')).catch(_ => '{}'))
     let { exp, limit, level, role } = global.db.data.users[m.sender]
@@ -101,7 +229,9 @@ let handler = async (m, { conn, usedPrefix: _p }) => {
     let help = Object.values(global.plugins).filter(plugin => !plugin.disabled).map(plugin => {
       return {
         help: Array.isArray(plugin.tags) ? plugin.help : [plugin.help],
-        tags: Array.isArray(plugin.tags) ? plugin.tags : [plugin.tags],
+        // Samakan tag duplikat (download/downloader, exp/xp, economy/ekonomi,
+        // Premium/premium) sebelum dirender, supaya tiap kategori muncul sekali.
+        tags: (Array.isArray(plugin.tags) ? plugin.tags : [plugin.tags]).map(canonicalTag),
         prefix: 'customPrefix' in plugin,
         limit: plugin.limit,
         premium: plugin.premium,
@@ -118,24 +248,29 @@ let handler = async (m, { conn, usedPrefix: _p }) => {
     let body = conn.menu.body || defaultMenu.body
     let footer = conn.menu.footer || defaultMenu.footer
     let after = conn.menu.after || (conn.user.jid == global.conn.user.jid ? '' : `Powered by https://wa.me/${global.conn.user.jid.split`@`[0]}`) + defaultMenu.after
-    let _text = [
-      before,
-      ...Object.keys(tags).map(tag => {
-        return header.replace(/%category/g, tags[tag]) + '\n' + [
-          ...help.filter(menu => menu.tags && menu.tags.includes(tag) && menu.help).map(menu => {
-            return menu.help.map(help => {
-              return body.replace(/%cmd/g, menu.prefix ? help : '%p' + help)
-                .replace(/%islimit/g, menu.limit ? '(Limit)' : '')
-                .replace(/%isPremium/g, menu.premium ? '(Premium)' : '')
-                .trim()
-            }).join('\n')
-          }),
-          footer
-        ].join('\n')
-      }),
-      after
-    ].join('\n')
-    text = typeof conn.menu == 'string' ? conn.menu : typeof conn.menu == 'object' ? _text : ''
+    // Pilih tampilan dari argumen pertama: kosong = indeks, `all` = lengkap,
+    // nama kategori = satu kategori saja (case-insensitive).
+    const q = (args && args[0] ? String(args[0]) : '').trim().toLowerCase()
+    const categories = visibleCategories(help)
+    const total = categories.reduce((s, c) => s + c.count, 0)
+    const indexOpts = { name, uptime, date, time, prefix: _p, categories, total }
+    let text
+    if (!q) {
+      text = renderIndex(indexOpts)
+    } else if (q === 'all') {
+      text = renderAll({ before, header, body, footer, after, help })
+    } else {
+      // Samakan juga yang diketik user (.menu download/.menu EXP/.menu economy
+      // tetap sampai ke kategori gabungannya).
+      const found = categories.find(c => c.tag === canonicalTag(q))
+      if (!found) {
+        text = theme.error(`Kategori '${q}' tidak ditemukan.`) + '\n\n' + renderIndex(indexOpts)
+      } else {
+        text = renderCategory(found.tag, tags[found.tag] || found.tag, help, header, body, footer)
+      }
+    }
+    // `conn.menu` string (setmenu) menimpa semua tampilan, seperti sebelumnya.
+    if (typeof conn.menu == 'string') text = conn.menu
     let replace = {
       '%': '%',
       p: _p, uptime, muptime,
@@ -152,13 +287,32 @@ let handler = async (m, { conn, usedPrefix: _p }) => {
       readmore: readMore
     }
     text = text.replace(new RegExp(`%(${Object.keys(replace).sort((a, b) => b.length - a.length).join`|`})`, 'g'), (_, name) => '' + replace[name])
-    conn.reply(m.chat, text.trim(), m)
+    // Banner gambar (hanya indeks `.menu` tanpa argumen, dan hanya kalau
+    // tidak ada override `conn.menu` string): kirim kaneki-shibo.jpg dengan
+    // caption berisi indeks LENGKAP, supaya tidak ada info hilang kalau
+    // gambar gagal. Gagal apa pun (file hilang, sendMessage tidak ada /
+    // throw) -> jatuh ke reply teks biasa.
+    const isIndex = !q
+    let sentAsImage = false
+    if (isIndex && typeof conn.menu !== 'string' && typeof conn.sendMessage === 'function') {
+      try {
+        const bannerPath = path.join(__dirname, '../assets/readme/kaneki-shibo.jpg')
+        if (fs.existsSync(bannerPath)) {
+          const img = fs.readFileSync(bannerPath)
+          if (img && img.length) {
+            await conn.sendMessage(m.chat, { image: img, caption: text.trim() }, { quoted: m })
+            sentAsImage = true
+          }
+        }
+      } catch (_) { /* fallback ke reply teks di bawah */ }
+    }
+    if (!sentAsImage) conn.reply(m.chat, text.trim(), m)
   } catch (e) {
-    conn.reply(m.chat, 'Maaf, menu sedang error', m)
+    conn.reply(m.chat, theme.error('Maaf, menu sedang error'), m)
     throw e
   }
 }
-handler.help = ['menu', 'help', '?']
+handler.help = ['menu', 'menu <category>', 'help', '?']
 handler.tags = ['main']
 handler.command = /^(menu|help|\?)$/i
 handler.owner = false

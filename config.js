@@ -1,49 +1,52 @@
+// CONTOH config.js — versi bersih (tanpa nomor/key asli).
+// Salin file ini menjadi config.js lalu isi dengan data Anda sendiri.
+// JANGAN commit config.js yang sudah diisi nomor/key asli.
+// (File config.js live di server tetap berisi data asli dan tidak di-commit.)
 let fs = require('fs')
+let path = require('path')
 let chalk = require('chalk')
 
-global.owner = ['6281515860089', '6281334177340', '6283128734012'] // Put your number here
+global.owner = ['628xxxxxxxxxx'] // Put your number here
 global.mods = [] // Want some help?
+global.staff = [] // Staff: boleh memakai perintah internal (di bawah owner, di atas mods)
 global.prems = [] // Premium user has unlimited limit
+// API lokal pengganti (lihat lib/localapi.js)
+// Semua penyedia lama (xteam, zahir, zeks, LeysCoder, nrtm) sudah mati.
+global.localAPIPort = +(process.env.LOCAL_API_PORT || 3001)
+const localAPI = `http://127.0.0.1:${global.localAPIPort}`
+
 global.APIs = { // API Prefix
-  // name: 'https://website'
-  nrtm: 'https://nurutomo.herokuapp.com',
-  xteam: 'https://api.xteam.xyz',
-  zahir: 'https://zahirr-web.herokuapp.com',
-  zeks: 'https://api.zeks.xyz',
-  pencarikode: 'https://pencarikode.xyz',
-  LeysCoder: 'https://leyscoders-api.herokuapp.com'
+  local: localAPI,
+  nrtm: localAPI,
+  xteam: localAPI,
+  zahir: localAPI,
+  zeks: localAPI,
+  LeysCoder: localAPI,
+  pencarikode: localAPI
 }
 global.APIKeys = { // APIKey Here
-  // 'https://website': 'apikey'
-  'https://api.xteam.xyz': 'd90a9e986e18778b',
-  'https://zahirr-web.herokuapp.com': 'zahirgans',
-  'https://api.zeks.xyz': 'apivinz',
-  'https://pencarikode.xyz': 'pais',
-  'https://leyscoders-api.herokuapp.com': 'dappakntlll'
+  [localAPI]: 'YOUR_LOCAL_API_KEY'
 }
 
 // Sticker WM
 
-const spack = fs.readFileSync("lib/exif.json")
-const stickerpack = JSON.parse(spack)
-if (stickerpack.spackname == '') {
-  var sticker_name = 'I hope you\'re fine'
-  var sticker_author = 'Nurutomo'
-} else {
-  var sticker_name = stickerpack.spackname
-  var sticker_author = stickerpack.sauthor
+const file_exif = path.join(__dirname, 'lib/exif.json')
+function readExif() {
+  let stickerpack = {}
+  try {
+    stickerpack = JSON.parse(fs.readFileSync(file_exif))
+  } catch (e) {
+    console.error(e)
+  }
+  global.packname = stickerpack.spackname || 'I hope you\'re fine'
+  global.author = stickerpack.sauthor || 'Nurutomo'
 }
+readExif()
 
-const file_exif = "lib/exif.json"
 fs.watchFile(file_exif, () => {
-  fs.unwatchFile(file_exif)
   console.log(chalk.redBright("Update 'exif.json'"))
-  delete require.cache[file_exif]
-  require('./lib/exif.json')
+  readExif()
 })
-
-global.packname = sticker_name
-global.author = sticker_author
 
 
 global.multiplier = 69 // The higher, The harder levelup

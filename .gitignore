@@ -10,11 +10,10 @@ node_modules
 # Databases
 database.json
 *_database.json
+database/plugin-errors.db*
 
 tmp
 
-# Okay
-config.js
 
 # Google Drive Credentials?
 credentials.json
@@ -26,3 +25,39 @@ waweb
 # planned
 web-client
 package-lock.json
+
+# WhatsApp auth (Baileys 7)
+wa-auth/
+wa-auth.bak-*/
+pairing-code.txt
+
+# Log uji runtime
+bot-run.log
+pairing-run.log
+
+# Sisa penunjuk worktree dari lingkungan lain, bukan bagian repo ini
+.git.bak
+
+# Backup file (hasil edit plugin/lib, bukan bagian repo)
+*.bak
+*.bak.*
+
+# Data runtime bot (dibuat saat bot jalan, bukan bagian repo)
+data/
+database/
+logs/
+temp/
+.harness/
+assets/cache/
+
+# File latih OCR (tidak dipakai plugin manapun)
+*.traineddata
+
+# File uji/scratch lokal
+kerang-check.js
+smoke-compat2.js
+wabot-*.js
+
+# Semua file log
+*.log
+*.bak-*
