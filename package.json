@@ -1,40 +1,10 @@
 {
-  "name": "wabot-aq",
-  "version": "2.7.0",
-  "description": "Customizable WhatsApp Bot",
-  "depecrated": false,
-  "main": "index.js",
-  "directories": {
-    "lib": "lib",
-    "src": "src",
-    "plugins": "plugins"
-  },
-  "scripts": {
-    "start": "nodemon -x node index.js || touch index.js",
-    "test": "node test.js && node --test tests/*.test.js",
-    "postinstall": "node scripts/patch-baileys-sound-sticker.js"
-  },
-  "nodemonConfig": {
-    "ext": "js,html,sh"
-  },
-  "keywords": [
-    "termux-whatsapp-bot",
-    "whatsapp-bot",
-    "whatsapp",
-    "js-whatsapp"
-  ],
-  "homepage": "https://github.com/Nurutomo/wabot-aq",
   "author": {
     "name": "Nurutomo"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Nurutomo/wabot-aq.git"
   },
   "bugs": {
     "url": "https://github.com/Nurutomo/wabot-aq/issues"
   },
-  "license": "GPL-3.0-or-later",
   "dependencies": {
     "@bochilteam/scraper": "^5.0.1",
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
@@ -53,7 +23,6 @@
     "cfonts": "^2.9.3",
     "chalk": "^4.1.1",
     "cheerio": "^1.0.0-rc.5",
-    "colors": "1.4.0",
     "express": "^4.17.1",
     "fake-ff": "^1.0.2",
     "ffmpeg-static": "^5.3.0",
@@ -89,7 +58,6 @@
     "qrcode": "^1.4.4",
     "qrcode-terminal": "^0.12.0",
     "qs": "^6.17.1",
-    "request": "^2.88.2",
     "sharp": "^0.35.6",
     "similarity": "^1.2.1",
     "skia-canvas": "^4.0.1",
@@ -106,5 +74,35 @@
     "yargs": "^17.0.1",
     "yt-search": "^2.9.0",
     "ytdl-core": "^4.11.5"
-  }
+  },
+  "deprecated": false,
+  "description": "Customizable WhatsApp Bot",
+  "directories": {
+    "lib": "lib",
+    "plugins": "plugins",
+    "src": "src"
+  },
+  "homepage": "https://github.com/Nurutomo/wabot-aq",
+  "keywords": [
+    "termux-whatsapp-bot",
+    "whatsapp-bot",
+    "whatsapp",
+    "js-whatsapp"
+  ],
+  "license": "GPL-3.0-or-later",
+  "main": "index.js",
+  "name": "wabot-aq",
+  "nodemonConfig": {
+    "ext": "js,html,sh"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nurutomo/wabot-aq.git"
+  },
+  "scripts": {
+    "postinstall": "node scripts/patch-baileys-sound-sticker.js",
+    "start": "nodemon -x node index.js || touch index.js",
+    "test": "node test.js && node --test tests/*.test.js"
+  },
+  "version": "2.7.0"
 }
