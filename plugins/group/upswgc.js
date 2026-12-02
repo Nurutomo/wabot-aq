@@ -13,6 +13,7 @@
 // sebelum perbaikan ini — perlu tes live setelah restart.
 const { generateWAMessageContent, generateWAMessageFromContent } = require('baileys')
 const crypto = require('crypto')
+const { probeVideo } = require('../../lib/media-probe')
 
 async function sendGroupStatus(sock, jid, content) {
   const inside = await generateWAMessageContent(content, { upload: sock.waUploadToServer.bind(sock) })
@@ -57,6 +58,12 @@ let handler = async (m, { conn, text, usedPrefix }) => {
       let mediaType = qType === 'imageMessage' ? 'image' : 'video'
       content[mediaType] = buffer
       content.caption = text || ''
+      if (mediaType === 'video') {
+        const info = await probeVideo(buffer)
+        if (info.seconds) content.seconds = info.seconds
+        if (info.width) content.width = info.width
+        if (info.height) content.height = info.height
+      }
     } catch (e) {
       throw 'Gagal mengambil media dari balasan: ' + ((e && e.message) || e)
     }
@@ -66,6 +73,12 @@ let handler = async (m, { conn, text, usedPrefix }) => {
       let mediaType = mType === 'imageMessage' ? 'image' : 'video'
       content[mediaType] = buffer
       content.caption = text || ''
+      if (mediaType === 'video') {
+        const info = await probeVideo(buffer)
+        if (info.seconds) content.seconds = info.seconds
+        if (info.width) content.width = info.width
+        if (info.height) content.height = info.height
+      }
     } catch (e) {
       throw 'Gagal mendownload media: ' + ((e && e.message) || e)
     }

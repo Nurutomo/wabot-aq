@@ -15,6 +15,7 @@ const { wrapRichbot } = require('../../lib/richbot-wrap.js')
 // - m.react tidak ada di target -> m.react?.(...).
 const { generateWAMessageContent, generateWAMessageFromContent } = require('baileys');
 const crypto = require('crypto');
+const { probeVideo } = require('../../lib/media-probe');
 const pluginConfig = {
     name: 'upstory',
     alias: ['storygc', 'upst', 'stoc'],
@@ -84,9 +85,13 @@ async function handler(m, { sock }) {
             }
 
             if (isVideo(m.quoted)) {
+                const info = await probeVideo(buffer)
                 content = {
                     video: buffer,
-                    caption: text || ''
+                    caption: text || '',
+                    ...(info.seconds ? { seconds: info.seconds } : {}),
+                    ...(info.width ? { width: info.width } : {}),
+                    ...(info.height ? { height: info.height } : {})
                 }
             }
 
@@ -104,9 +109,13 @@ async function handler(m, { sock }) {
             }
 
             if (isVideo(m)) {
+                const info = await probeVideo(buffer)
                 content = {
                     video: buffer,
-                    caption: text || ''
+                    caption: text || '',
+                    ...(info.seconds ? { seconds: info.seconds } : {}),
+                    ...(info.width ? { width: info.width } : {}),
+                    ...(info.height ? { height: info.height } : {})
                 }
             }
 

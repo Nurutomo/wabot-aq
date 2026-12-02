@@ -7,6 +7,7 @@
 // CATATAN: pengiriman status grup V2 (groupStatusMessageV2, ring pink) belum
 // diuji live — butuh kirim status sungguhan setelah bot restart.
 const { generateWAMessage } = require('baileys')
+const { probeVideo } = require('../../lib/media-probe')
 
 async function sendGroupStatusV2(sock, targetGroupId, baseContent) {
   const genMsg = await generateWAMessage(targetGroupId, baseContent, {
@@ -49,7 +50,13 @@ let handler = async (m, { conn, text, usedPrefix }) => {
     try {
       let buffer = await quoted.download()
       if (qType === 'imageMessage') { content.image = buffer; content.caption = text || '' }
-      else if (qType === 'videoMessage') { content.video = buffer; content.caption = text || '' }
+      else if (qType === 'videoMessage') {
+        content.video = buffer; content.caption = text || ''
+        const info = await probeVideo(buffer)
+        if (info.seconds) content.seconds = info.seconds
+        if (info.width) content.width = info.width
+        if (info.height) content.height = info.height
+      }
       else { content.audio = buffer; content.mimetype = quoted.mimetype || 'audio/mpeg'; content.ptt = (quoted.msg && quoted.msg.ptt) || false }
     } catch (e) {
       throw 'Gagal ambil media dari balasan: ' + ((e && e.message) || e)
@@ -58,7 +65,13 @@ let handler = async (m, { conn, text, usedPrefix }) => {
     try {
       let buffer = await m.download()
       if (mType === 'imageMessage') { content.image = buffer; content.caption = text || '' }
-      else if (mType === 'videoMessage') { content.video = buffer; content.caption = text || '' }
+      else if (mType === 'videoMessage') {
+        content.video = buffer; content.caption = text || ''
+        const info = await probeVideo(buffer)
+        if (info.seconds) content.seconds = info.seconds
+        if (info.width) content.width = info.width
+        if (info.height) content.height = info.height
+      }
       else { content.audio = buffer; content.mimetype = (m.msg && m.msg.mimetype) || 'audio/mpeg'; content.ptt = (m.msg && m.msg.ptt) || false }
     } catch (e) {
       throw 'Gagal download media: ' + ((e && e.message) || e)
