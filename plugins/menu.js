@@ -45,6 +45,31 @@ function canonicalTag(tag) {
   const t = String(tag).trim().toLowerCase()
   return tagAliases[t] || t
 }
+
+// Kartu preview (externalAdReply) untuk SEMUA tampilan menu
+// (.menu, .menu <kategori>, .menu all). Judul + link saluran.
+// Thumbnail preview di WhatsApp itu STATIS (tidak animasi), jadi
+// thumbnail diambil dari satu frame video banner (menu-ad-thumb.jpg).
+// Banner .menu-nya sendiri dikirim sebagai GIF (video gifPlayback)
+// supaya gerak — lihat pengiriman di bawah.
+const MENU_AD_TITLE = '○ Zexs × Wabot-aq ○'
+const MENU_AD_URL = 'https://whatsapp.com/channel/0029Vb80ZFEBPzjcJDKZ5n0i'
+let menuAdThumb = null
+try {
+  const thumbPath = path.join(__dirname, '../assets/menu-ad-thumb.jpg')
+  if (fs.existsSync(thumbPath)) menuAdThumb = fs.readFileSync(thumbPath)
+} catch (_) { /* tanpa thumbnail, kartu tetap tampil judul + link */ }
+function menuAdReply() {
+  const ad = {
+    title: MENU_AD_TITLE,
+    body: 'Saluran WhatsApp',
+    mediaType: 1,
+    renderLargerThumbnail: false,
+    sourceUrl: MENU_AD_URL,
+  }
+  if (menuAdThumb) ad.thumbnail = menuAdThumb
+  return { externalAdReply: ad }
+}
 const defaultMenu = {
   before: `
 ╭─「 🥀 %me 👁️ 」
@@ -287,26 +312,46 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
       readmore: readMore
     }
     text = text.replace(new RegExp(`%(${Object.keys(replace).sort((a, b) => b.length - a.length).join`|`})`, 'g'), (_, name) => '' + replace[name])
-    // Banner gambar (hanya indeks `.menu` tanpa argumen, dan hanya kalau
-    // tidak ada override `conn.menu` string): kirim kaneki-shibo.jpg dengan
-    // caption berisi indeks LENGKAP, supaya tidak ada info hilang kalau
-    // gambar gagal. Gagal apa pun (file hilang, sendMessage tidak ada /
-    // throw) -> jatuh ke reply teks biasa.
+    // Banner (hanya indeks `.menu` tanpa argumen, dan hanya kalau
+    // tidak ada override `conn.menu` string): coba GIF gerak dulu
+    // (assets/menu-banner.mp4, gifPlayback), lalu gambar JPG
+    // (kaneki-shibo.jpg). Caption berisi indeks LENGKAP, supaya tidak
+    // ada info hilang kalau gambar gagal. Gagal apa pun (file hilang,
+    // sendMessage tidak ada / throw) -> jatuh ke reply teks biasa.
+    // Semua kiriman bawa kartu preview (externalAdReply) ke saluran.
     const isIndex = !q
     let sentAsImage = false
     if (isIndex && typeof conn.menu !== 'string' && typeof conn.sendMessage === 'function') {
       try {
-        const bannerPath = path.join(__dirname, '../assets/readme/kaneki-shibo.jpg')
-        if (fs.existsSync(bannerPath)) {
-          const img = fs.readFileSync(bannerPath)
-          if (img && img.length) {
-            await conn.sendMessage(m.chat, { image: img, caption: text.trim() }, { quoted: m })
+        const gifPath = path.join(__dirname, '../assets/menu-banner.mp4')
+        if (fs.existsSync(gifPath)) {
+          const vid = fs.readFileSync(gifPath)
+          if (vid && vid.length) {
+            await conn.sendMessage(m.chat, { video: vid, gifPlayback: true, caption: text.trim(), contextInfo: menuAdReply() }, { quoted: m })
             sentAsImage = true
           }
         }
-      } catch (_) { /* fallback ke reply teks di bawah */ }
+      } catch (_) { /* lanjut ke JPG */ }
+      if (!sentAsImage) {
+        try {
+          const bannerPath = path.join(__dirname, '../assets/readme/kaneki-shibo.jpg')
+          if (fs.existsSync(bannerPath)) {
+            const img = fs.readFileSync(bannerPath)
+            if (img && img.length) {
+              await conn.sendMessage(m.chat, { image: img, caption: text.trim(), contextInfo: menuAdReply() }, { quoted: m })
+              sentAsImage = true
+            }
+          }
+        } catch (_) { /* fallback ke reply teks di bawah */ }
+      }
     }
-    if (!sentAsImage) conn.reply(m.chat, text.trim(), m)
+    if (!sentAsImage) {
+      if (typeof conn.sendMessage === 'function') {
+        await conn.sendMessage(m.chat, { text: text.trim(), contextInfo: menuAdReply() }, { quoted: m })
+      } else {
+        conn.reply(m.chat, text.trim(), m)
+      }
+    }
   } catch (e) {
     conn.reply(m.chat, theme.error('Maaf, menu sedang error'), m)
     throw e
