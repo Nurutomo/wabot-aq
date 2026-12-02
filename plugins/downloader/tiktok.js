@@ -1,4 +1,12 @@
+// Perbaikan 2026-12-02: video TikTok diunduh via yt-dlp, bukan link_dl1 Jaky.
+// ALASAN: link_dl1 (CDN v16-webapp-prime.us.tiktok.com) kena HTTP 403 dari VPS
+// walau pakai Referer + UA browser — kemungkinan CDN memblokir IP datacenter
+// atau signature URL terikat IP peminta (server Jaky). yt-dlp terbukti live
+// dari VPS 2026-12-02 (video vt.tiktok.com → mp4 2 MB dalam ~9 dtk).
+// Metadata (nama + caption) tetap dari Jaky — endpoint-nya jalan normal.
+let fs = require('fs')
 let fetch = require('node-fetch')
+const { downloadMedia } = require('../../lib/y2mate')
 let handler = async (m, { conn, args }) => {
   const react = async (emoji) => {
     try {
@@ -33,7 +41,14 @@ let handler = async (m, { conn, args }) => {
       return
     }
     if (type === 'video' && link_dl1) {
-      await conn.sendFile(m.chat, link_dl1, 'tiktok.mp4', txt, m)
+      // Unduh via yt-dlp (link_dl1 Jaky 403 dari VPS) lalu kirim file lokal.
+      let file = null
+      try {
+        file = await downloadMedia(args[0], { format: 'bv[height<=720]+ba/b[height<=720]/best' })
+        await conn.sendFile(m.chat, file, 'tiktok.mp4', txt, m)
+      } finally {
+        if (file) { try { fs.unlinkSync(file) } catch {} }
+      }
       await react('✅')
       return
     }
