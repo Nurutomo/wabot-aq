@@ -327,7 +327,11 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
         if (fs.existsSync(gifPath)) {
           const vid = fs.readFileSync(gifPath)
           if (vid && vid.length) {
-            await conn.sendMessage(m.chat, { video: vid, gifPlayback: true, caption: text.trim(), contextInfo: menuAdReply() }, { quoted: m })
+            // GIF TANPA externalAdReply: kombinasi gifPlayback +
+            // externalAdReply tidak tampil di WA (menu 2026-12-03 tidak
+            // muncul padahal bot sudah kirim 462 KB tanpa error).
+            // Kartu preview tetap ada di kiriman JPG & teks di bawah.
+            await conn.sendMessage(m.chat, { video: vid, gifPlayback: true, caption: text.trim() }, { quoted: m })
             sentAsImage = true
           }
         }
