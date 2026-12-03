@@ -48,27 +48,23 @@ function canonicalTag(tag) {
 
 // Kartu preview (externalAdReply) untuk SEMUA tampilan menu
 // (.menu, .menu <kategori>, .menu all). Judul + link saluran.
-// Thumbnail preview di WhatsApp itu STATIS (tidak animasi), jadi
-// thumbnail diambil dari satu frame video banner (menu-ad-thumb.jpg).
+// CATATAN: thumbnail Buffer bikin pesan TEKS tidak tampil di WA
+// (2026-12-03: .menu anime terkirim 2,2 KB tapi tidak muncul),
+// jadi kartu ini TANPA thumbnail — judul + link saja.
 // Banner .menu-nya sendiri dikirim sebagai GIF (video gifPlayback)
 // supaya gerak — lihat pengiriman di bawah.
 const MENU_AD_TITLE = '○ Zexs × Wabot-aq ○'
 const MENU_AD_URL = 'https://whatsapp.com/channel/0029Vb80ZFEBPzjcJDKZ5n0i'
-let menuAdThumb = null
-try {
-  const thumbPath = path.join(__dirname, '../assets/menu-ad-thumb.jpg')
-  if (fs.existsSync(thumbPath)) menuAdThumb = fs.readFileSync(thumbPath)
-} catch (_) { /* tanpa thumbnail, kartu tetap tampil judul + link */ }
 function menuAdReply() {
-  const ad = {
-    title: MENU_AD_TITLE,
-    body: 'Saluran WhatsApp',
-    mediaType: 1,
-    renderLargerThumbnail: false,
-    sourceUrl: MENU_AD_URL,
+  return {
+    externalAdReply: {
+      title: MENU_AD_TITLE,
+      body: 'Saluran WhatsApp',
+      mediaType: 1,
+      renderLargerThumbnail: false,
+      sourceUrl: MENU_AD_URL,
+    },
   }
-  if (menuAdThumb) ad.thumbnail = menuAdThumb
-  return { externalAdReply: ad }
 }
 const defaultMenu = {
   before: `
