@@ -18,7 +18,8 @@ Apakah Angkamu Sama Dengan Bot ?
 }
 handler.help = ['angka <0-9>']
 handler.tags = ['game']
-handler.command = /^angka/i
+// [Audit bentrok 2026-12-04] dijangkarkan: sebelumnya /^angka/ menelan .angkakata (tools/terbilang.js).
+handler.command = /^angka$/i
 
 module.exports = handler
 

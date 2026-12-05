@@ -23,8 +23,10 @@ let handler = async (m, { conn, text, usedPrefix }) => {
 
   await conn.sendMessage(m.chat, { poll: { name: name.slice(0, 200), values, selectableCount: multi ? values.length : 1 } }, { quoted: m })
 }
-handler.help = ['poll [-m] <pertanyaan> | <opsi1> | <opsi2> | ...', 'polling [-m] <pertanyaan> | <opsi1> | <opsi2> | ...', 'vote [-m] <pertanyaan> | <opsi1> | <opsi2> | ...']
+handler.help = ['polling [-m] <pertanyaan> | <opsi1> | <opsi2> | ...']
 handler.tags = ['tools']
-handler.command = /^(poll|polling|vote|pol)$/i
+// [Audit bentrok 2026-12-04] 'poll'/'vote' milik plugins/group/poll.js (polling grup).
+// Yang tersisa di sini: polling/pol (polling native WA dengan opsi -m).
+handler.command = /^(polling|pol)$/i
 
 module.exports = handler

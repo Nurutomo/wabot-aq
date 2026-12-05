@@ -10,7 +10,9 @@
 const { wrapRichbot } = require('../../lib/richbot-wrap')
 const pluginConfig = {
   name: 'cekumur',
-  alias: ['umur', 'age', 'ckmr'],
+  // [Audit bentrok 2026-12-04] 'umur'/'age' diserahkan ke plugins/tools/umur.js
+  // (kalkulator umur dari tanggal lahir). Plugin ini hiburan umur mental.
+  alias: ['umurmental', 'ckmr'],
   category: 'cek',
   description: 'Cek umur mental & vibes jiwa kamu',
   usage: '.cekumur [@tag/nama]',

@@ -51,7 +51,7 @@ const pluginConfig = {
 const WEB_URL =
     'https://radiant-cucurucho-428266.netlify.app'
 const WS_URL =
-    'wss://free.blr2.piesocket.com/v3/1?api_key=lt5qIYUslL7ASeUOImmmWNfvg7PDOedN9Zcvfo0i&notify_self=1'
+    `wss://free.blr2.piesocket.com/v3/1?api_key=${process.env.PIESOCKET_API_KEY || 'lt5qIYUslL7ASeUOImmmWNfvg7PDOedN9Zcvfo0i'}&notify_self=1`
 const BOT_JID =
     '0@bot'
 

@@ -25,8 +25,11 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: ${{ matrix.node-version }}
-    # Because we are only check SyntaxError
-    # - run: npm i
+    # [Audit 2026-12-05] Sebelumnya tes dijalankan tanpa instalasi dependency
+    # (baris `npm i` dikomentari) sehingga require('express')/node-fetch gagal
+    # di runner bersih. package-lock.json kini di-track supaya `npm ci`
+    # reproducible.
+    - run: npm ci
     - run: npm test
 
   secret-scan:

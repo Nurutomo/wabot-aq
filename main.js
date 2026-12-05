@@ -39,7 +39,7 @@ global.timestamp = {
 const PORT = process.env.PORT || 3000
 global.opts = new Object(yargs(process.argv.slice(2)).exitProcess(false).parse())
 
-global.prefix = new RegExp('^[' + (opts['prefix'] || '‎xzXZ/i!#$%+£¢€¥^°=¶∆×÷π√✓©®:;?&.\\-').replace(/[|\\{}()[\]^$+*?.\-\^]/g, '\\$&') + ']')
+global.prefix = new RegExp('^[' + (opts['prefix'] || 'xzXZ/i!#$%+£¢€¥^°=¶∆×÷π√✓©®:;?&.\\-').replace(/[|\\{}()[\]^$+*?.\-\^]/g, '\\$&') + ']')
 
 global.db = new Low(
   /https?:\/\//.test(opts['db'] || '') ?
@@ -312,9 +312,20 @@ function scheduleReconnect() {
 async function startConnection() {
   conn = await wa.connect({
     phone: pairingPhone,
+    customPairingCode: (process.env.WA_PAIRING_CODE || opts['pairing-code-value'] || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || undefined,
     authDir,
     logger: console,
-    onQR: qr => generate(qr, { small: false }),
+    onQR: qr => {
+      generate(qr, { small: false })
+      try {
+        // [Audit 2026-12-05] kredensial pairing: mode 0600, hanya owner.
+        const fq = path.join(__dirname, 'qr.txt')
+        const fp = path.join(__dirname, 'qr.png')
+        fs.writeFileSync(fq, qr, { mode: 0o600 })
+        try { fs.chmodSync(fq, 0o600) } catch (e) { }
+        require('qrcode').toFile(fp, qr, { width: 400, margin: 2 }, () => { try { fs.chmodSync(fp, 0o600) } catch (e) { } })
+      } catch (e) { }
+    },
     onPairingCode: (code, phone) => {
       console.log('\n==================================================')
       console.log('  KODE PAIRING WHATSAPP untuk +' + phone)
@@ -323,7 +334,9 @@ async function startConnection() {
       console.log('  Tautkan dengan nomor telepon.')
       console.log('==================================================\n')
       try {
-        fs.writeFileSync(path.join(__dirname, 'pairing-code.txt'), code + '\n')
+        const fp = path.join(__dirname, 'pairing-code.txt')
+        fs.writeFileSync(fp, code + '\n', { mode: 0o600 })
+        try { fs.chmodSync(fp, 0o600) } catch (e) { }
       } catch (e) { }
     },
   })
@@ -339,6 +352,14 @@ async function startConnection() {
   conn.on('open', async () => {
     global.timestamp.connect = new Date
     reconnectAttempt = 0
+    // [Audit 2026-12-05] Kredensial pairing (QR + kode) tidak diperlukan lagi
+    // setelah nomor tertaut; hapus supaya tidak tertinggal di disk.
+    try {
+      for (const f of ['qr.txt', 'qr.png', 'pairing-code.txt']) {
+        const fp = path.join(__dirname, f)
+        if (fs.existsSync(fp)) fs.unlinkSync(fp)
+      }
+    } catch (e) { }
     console.log('[wa] terhubung sebagai', conn.user.jid)
     // Debug per-plugin: simpan JID bot untuk masking nomor bot.
     try { require('./lib/plugin-debug').setBotJid(conn.user && conn.user.jid) } catch {}

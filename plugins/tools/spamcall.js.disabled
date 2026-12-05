@@ -1,3 +1,9 @@
+// DINONAKTIFKAN 2026-12-05 (audit keamanan).
+// Alasan: perintah PUBLIK (hanya `handler.limit`, 10/hari) yang memicu layanan
+// spam panggilan ke nomor Indonesia mana pun lewat id.jagreward.com. Dampak:
+// pelecehan, pelanggaran ToS penyedia/WhatsApp, nomor bot berisiko diblokir.
+// Jangan dihidupkan tanpa rowner + whitelist nomor + persetujuan target.
+
 let fetch = require('node-fetch')
 let handler = async (m, { conn, text, usedPrefix }) => {
   if (!text) throw `Contoh Penggunaan\n${usedPrefix}spamcall 628xxxxxxxx`

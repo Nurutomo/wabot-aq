@@ -34,7 +34,10 @@ async function sendGroupStatus(sock, jid, content) {
   const messageSecret = crypto.randomBytes(32)
   const msg = generateWAMessageFromContent(jid, {
     messageContextInfo: { messageSecret },
-    groupStatusMessageV2: {
+    // 2026-12-02: pakai groupStatusMessage (v1), bukan V2 — media (foto/video)
+    // tidak ke-render dengan V2 walau teks jalan; fork Baileys yang klaim
+    // group status jalan memakai v1 via sendMessage. v2 tetap V2 (kontrol).
+    groupStatusMessage: {
       message: { ...inside, messageContextInfo: { messageSecret } }
     }
   }, {})

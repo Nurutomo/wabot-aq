@@ -602,10 +602,17 @@ test('rara: smoke invoke tiap handler (teks kosong, mock m/ctx)', async () => {
   // Handler yang SELALU memanggil jaringan tanpa jalur usage (by design):
   //  - tools/aksi.js: .aksi langsung minta cerita ke AI (Pollinations, timeout 90 dtk).
   //  - tools/asupan-ai.js: tiap command langsung generate gambar (Pollinations).
-  // Keduanya tidak di-smoke-invoke (panggilan jaringannya menahan event loop sampai
+  //  - main/bootdoctor.js: tanpa argumen langsung mem-probe 8 endpoint (timeout 20 dtk/probe).
+  //  - tools/gameprice.js: command tanpa argumen, langsung ambil deal CheapShark + thumbnail.
+  //  - tools/beasiswa.js: tanpa argumen langsung cari "beasiswa Indonesia terbaru"
+  //    (API beasiswaindonesia + DuckDuckGo HTML, timeout 20-25 dtk).
+  // Keempatnya tidak di-smoke-invoke (panggilan jaringannya menahan event loop sampai
   // timeout puluhan detik dan memperlambat suite); cakupan mereka: require + metadata
   // di tes pertama. Timeout file lain tetap menggagalkan tes.
-  const SKIP_SMOKE = new Set(['tools/aksi.js', 'tools/asupan-ai.js'])
+  // [Audit 2026-12-05] search/bola.js ditambahkan: handler langsung menembak
+  // ESPN (site.api.espn.com) tanpa jalur usage, sama seperti bootdoctor/gameprice/beasiswa.
+  // Tanpa dikecualikan, smoke 3 dtk gagal acak saat respons ESPN lambat.
+  const SKIP_SMOKE = new Set(['tools/aksi.js', 'tools/asupan-ai.js', 'main/bootdoctor.js', 'tools/gameprice.js', 'tools/beasiswa.js', 'search/bola.js'])
   const crashed = []
   const timedOut = []
   const errored = []

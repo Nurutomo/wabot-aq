@@ -3,6 +3,9 @@ on:
   issue_comment:
     types: [created, edited]
 
+permissions:
+  contents: read
+
 jobs:
   comment-run:
     runs-on: ubuntu-latest
@@ -14,4 +17,4 @@ jobs:
     - uses: nwtgck/actions-comment-run@v1.1
       with:
         github-token: ${{ secrets.GITHUB_TOKEN }}
-        allowed-associations: '["OWNER","CONTRIBUTOR"]'
+        allowed-associations: '["OWNER"]'

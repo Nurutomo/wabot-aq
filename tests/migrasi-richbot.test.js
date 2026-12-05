@@ -298,8 +298,9 @@ const FILES = [
     "cek/cekbucin.js",
     "cek",
     [
+      // audit bentrok 2026-12-04: "bucin" diberikan ke random/bucin.js
       "cekbucin",
-      "bucin",
+      "bucinmeter",
       "ckbc"
     ]
   ],
@@ -375,9 +376,9 @@ const FILES = [
     "cek/cekgacha.js",
     "cek",
     [
+      // audit bentrok 2026-12-04: "gacha" diberikan ke rpg/open.js
       "cekgacha",
       "luck",
-      "gacha",
       "ckgc"
     ]
   ],
@@ -1133,9 +1134,9 @@ const FILES = [
     "cek/cekumur.js",
     "cek",
     [
+      // audit bentrok 2026-12-04: "umur"/"age" diberikan ke tools/umur.js
       "cekumur",
-      "umur",
-      "age",
+      "umurmental",
       "ckmr"
     ]
   ],

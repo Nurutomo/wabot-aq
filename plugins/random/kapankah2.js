@@ -8,9 +8,10 @@ let handler = async (m, { conn, command, text }) => {
   }
 } : {})
 }
-handler.help = ['', 'kah'].map(v => 'kapan' + v + ' <pertanyaan>')
+// [Audit bentrok 2026-12-04] 'kapan'/'kapankah' milik plugins/fun/kapan.js.
+handler.help = ['kapankah2 <pertanyaan>']
 handler.tags = ['kerang']
-handler.command = /^kapan(kah)?$|^kap$/i
+handler.command = /^kapankah2$|^kap2$/i
 handler.owner = false
 handler.mods = false
 handler.premium = false

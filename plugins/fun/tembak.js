@@ -4,8 +4,10 @@ const { wrapRichbot } = require('../../lib/richbot-wrap.js')
 const { getDatabase } = require('../../lib/xorizn/xorizn-database.js');
 const { saluranCtx } = require('../../lib/xorizn/xorizn-context.js');
 const pluginConfig = {
-  name: "tembak",
-  alias: ["nembak", "propose", "prop"],
+  // [Audit bentrok 2026-12-04] "tembak" dipakai plugins/fun/fun-tembak.js (global.db).
+  // Versi xorizn-nimbus ini tetap bisa dipakai lewat propose/nembak.
+  name: "propose",
+  alias: ["nembak", "prop"],
   category: "fun",
   description: "Menembak seseorang untuk pacaran",
   usage: ".tembak @tag",

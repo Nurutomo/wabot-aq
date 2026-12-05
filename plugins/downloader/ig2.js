@@ -14,7 +14,9 @@ async function reactMsg(m, conn, emoji) {
 // Command: .ig
 
 const API_URL = 'https://all-media-downloader-api.onrender.com'
-const API_KEY = 'm41nul'
+// [Audit 2026-12-05] Key ini dibagi semua instalasi (bocor di source publik).
+// Set IG2_API_KEY di environment dan rotasi key lama.
+const API_KEY = process.env.IG2_API_KEY || 'm41nul'
 
 let handler = async (m, { conn, args }) => {
     const url = args[0]

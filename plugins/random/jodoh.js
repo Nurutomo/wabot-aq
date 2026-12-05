@@ -29,9 +29,11 @@ ${negatif}
     else throw json
 
 }
-handler.help = ['jodoh'].map(v => v + ' <nama>|<nama doi>')
+// [Audit bentrok 2026-12-04] 'jodoh' milik plugins/cek/cekjodoh.js (kecocokan pasangan).
+// Versi primbon ini dipanggil sebagai .jodohprimbon.
+handler.help = ['jodohprimbon <nama>|<nama doi>']
 handler.tags = ['fun']
-handler.command = /^(jodoh)$/i
+handler.command = /^(jodohprimbon|primjodoh)$/i
 
 handler.limit = true
 

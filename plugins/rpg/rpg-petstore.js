@@ -142,7 +142,8 @@ ${usedPrefix}adopt kucing`.trim()
 
 handler.help = ['petshop']
 handler.tags = ['rpg']
-handler.command = /^(pet(shop|store)?|adopt)|^pts$/i
+// [Audit bentrok 2026-12-04] dijangkarkan dan 'pet'/'petshop' diserahkan ke rpg/pet.js & rpg/petshop.js.
+handler.command = /^(petstore|adopt|pts)$/i
 handler.register = true
 handler.rpg = true
 module.exports = handler

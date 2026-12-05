@@ -9,6 +9,7 @@ ${new Array(Math.min(users.length, args[0])).fill().map(() => {
 }).join`\n`.replace(/@s.whatsapp.net/g,'')}`)
 }
 handler.help = ['pick <jumlah> <teks>']
-handler.command = /^pick/i
+// [Audit bentrok 2026-12-04] dijangkarkan: /^pick/ menelan .pickup (random/rizz.js).
+handler.command = /^(pick|pickk)$/i
 
 module.exports = handler

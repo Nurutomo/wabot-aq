@@ -15,6 +15,10 @@ database/plugin-errors.db*
 tmp
 
 
+# config lokal (nomor owner + key API lokal). Template: .example.config.js
+# Dibuat otomatis oleh index.js pada start pertama bila belum ada.
+config.js
+
 # Google Drive Credentials?
 credentials.json
 token.json
@@ -24,7 +28,6 @@ token.json
 waweb
 # planned
 web-client
-package-lock.json
 
 # WhatsApp auth (Baileys 7)
 wa-auth/
@@ -47,6 +50,8 @@ data/
 database/
 logs/
 temp/
+# Backup .gantifile (plugins/owner/gantifile.js): bisa memuat config.js/plugin
+backup/
 .harness/
 assets/cache/
 
@@ -61,3 +66,12 @@ wabot-*.js
 # Semua file log
 *.log
 *.bak-*
+
+# QR login WhatsApp (kredensial pairing) — jangan pernah masuk repo
+qr.txt
+qr.png
+
+# State runtime plugin (dibuat/diubah saat bot jalan, bukan bagian repo)
+lib/broadcast-schedule.json
+plugins/rpg/island.json
+plugins/rpg/survival_user.json

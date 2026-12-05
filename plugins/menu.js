@@ -46,26 +46,13 @@ function canonicalTag(tag) {
   return tagAliases[t] || t
 }
 
-// Kartu preview (externalAdReply) untuk SEMUA tampilan menu
-// (.menu, .menu <kategori>, .menu all). Judul + link saluran.
-// CATATAN: thumbnail Buffer bikin pesan TEKS tidak tampil di WA
-// (2026-12-03: .menu anime terkirim 2,2 KB tapi tidak muncul),
-// jadi kartu ini TANPA thumbnail — judul + link saja.
-// Banner .menu-nya sendiri dikirim sebagai GIF (video gifPlayback)
+// Link preview (externalAdReply) DIHAPUS 2026-12-05 atas permintaan user:
+// kartu preview bikin .menu <kategori> / .menu all tidak tampil di WA.
+// (link-preview-js sejak itu sudah dipasang untuk kebutuhan Baileys, tapi
+// kartunya tetap tidak dikembalikan.)
+// Semua menu kini dikirim polos (teks / gambar / GIF), tanpa kartu.
+// Banner .menu-nya sendiri tetap dikirim sebagai GIF (video gifPlayback)
 // supaya gerak — lihat pengiriman di bawah.
-const MENU_AD_TITLE = '○ Zexs × Wabot-aq ○'
-const MENU_AD_URL = 'https://whatsapp.com/channel/0029Vb80ZFEBPzjcJDKZ5n0i'
-function menuAdReply() {
-  return {
-    externalAdReply: {
-      title: MENU_AD_TITLE,
-      body: 'Saluran WhatsApp',
-      mediaType: 1,
-      renderLargerThumbnail: false,
-      sourceUrl: MENU_AD_URL,
-    },
-  }
-}
 const defaultMenu = {
   before: `
 ╭─「 🥀 %me 👁️ 」
@@ -314,7 +301,6 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
     // (kaneki-shibo.jpg). Caption berisi indeks LENGKAP, supaya tidak
     // ada info hilang kalau gambar gagal. Gagal apa pun (file hilang,
     // sendMessage tidak ada / throw) -> jatuh ke reply teks biasa.
-    // Semua kiriman bawa kartu preview (externalAdReply) ke saluran.
     const isIndex = !q
     let sentAsImage = false
     if (isIndex && typeof conn.menu !== 'string' && typeof conn.sendMessage === 'function') {
@@ -326,7 +312,6 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
             // GIF TANPA externalAdReply: kombinasi gifPlayback +
             // externalAdReply tidak tampil di WA (menu 2026-12-03 tidak
             // muncul padahal bot sudah kirim 462 KB tanpa error).
-            // Kartu preview tetap ada di kiriman JPG & teks di bawah.
             await conn.sendMessage(m.chat, { video: vid, gifPlayback: true, caption: text.trim() }, { quoted: m })
             sentAsImage = true
           }
@@ -338,7 +323,7 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
           if (fs.existsSync(bannerPath)) {
             const img = fs.readFileSync(bannerPath)
             if (img && img.length) {
-              await conn.sendMessage(m.chat, { image: img, caption: text.trim(), contextInfo: menuAdReply() }, { quoted: m })
+              await conn.sendMessage(m.chat, { image: img, caption: text.trim() }, { quoted: m })
               sentAsImage = true
             }
           }
@@ -347,7 +332,7 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
     }
     if (!sentAsImage) {
       if (typeof conn.sendMessage === 'function') {
-        await conn.sendMessage(m.chat, { text: text.trim(), contextInfo: menuAdReply() }, { quoted: m })
+        await conn.sendMessage(m.chat, { text: text.trim() }, { quoted: m })
       } else {
         conn.reply(m.chat, text.trim(), m)
       }

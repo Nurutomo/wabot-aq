@@ -58,7 +58,8 @@ ${emoticon("apel")} Apel: ${hasilPanen.apel}`
 
 handler.help = ['berkebun']
 handler.tags = ['rpg']
-handler.command = /^(berkebun|berkebon)|^berk$|^brkb$/i
+// [Audit bentrok 2026-12-04] dijangkarkan (alias 'berkebun' milik rpg/berladang.js).
+handler.command = /^(berkebun|berkebon|berk|brkb)$/i
 handler.register = true
 handler.group = true
 handler.rpg = true

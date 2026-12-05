@@ -44,7 +44,9 @@ async function sendGroupStatus(raw, jid, content) {
         messageContextInfo: {
             messageSecret
         },
-        groupStatusMessageV2: {
+        // 2026-12-02: pakai groupStatusMessage (v1), bukan V2 — media
+        // (foto/video) tidak ke-render dengan V2 walau teks jalan.
+        groupStatusMessage: {
             message: {
                 ...inside,
                 messageContextInfo: {

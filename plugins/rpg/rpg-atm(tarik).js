@@ -14,7 +14,8 @@ let handler = async (m, { conn, command, args }) => {
 }
 handler.help = ['pull *<amount>*', 'pullall']
 handler.tags = ['rpg']
-handler.command = /^pull([0-9]+)|pull|pullall$/i
+// [Audit bentrok 2026-12-04] dijangkarkan: 'pull' tanpa jangkar menelan .gachapull.
+handler.command = /^pull([0-9]+)$|^pull$|^pullall$/i
 handler.owner = false
 handler.mods = false
 handler.premium = false

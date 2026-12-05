@@ -31,6 +31,7 @@ Bonus: ${poin} XP
 }
 handler.help = ['tebakkata']
 handler.tags = ['game']
-handler.command = /^tebakkata|^tta$/i
+// [Audit bentrok 2026-12-04] dijangkarkan: /^tebakkata/ menelan .tebakkata5 (game/wordle.js).
+handler.command = /^(tebakkata|tta)$/i
 
 module.exports = handler

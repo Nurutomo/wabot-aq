@@ -12,7 +12,8 @@ const { runCekAnimation } = require('../../lib/rich-cek-engine')
 const { wrapRichbot } = require('../../lib/richbot-wrap')
 const pluginConfig = {
   name: 'cekgacha',
-  alias: ['luck', 'gacha', 'ckgc'],
+  // [Audit bentrok 2026-12-04] 'gacha' diserahkan ke plugins/rpg/open.js (buka crate).
+  alias: ['luck', 'ckgc'],
   category: 'cek',
   description: 'Cek tingkat hoki gacha (radar hiburan interaktif)',
   usage: '.cekgacha [@user / reply / nama]',
