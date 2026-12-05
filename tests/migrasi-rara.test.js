@@ -612,7 +612,10 @@ test('rara: smoke invoke tiap handler (teks kosong, mock m/ctx)', async () => {
   // [Audit 2026-12-05] search/bola.js ditambahkan: handler langsung menembak
   // ESPN (site.api.espn.com) tanpa jalur usage, sama seperti bootdoctor/gameprice/beasiswa.
   // Tanpa dikecualikan, smoke 3 dtk gagal acak saat respons ESPN lambat.
-  const SKIP_SMOKE = new Set(['tools/aksi.js', 'tools/asupan-ai.js', 'main/bootdoctor.js', 'tools/gameprice.js', 'tools/beasiswa.js', 'search/bola.js'])
+  // [Audit 2026-12-05] search/news.js ditambahkan: tanpa argumen langsung
+  // mengambil RSS Google News, sama seperti search/bola.js — smoke 3 dtk bisa
+  // timeout acak saat jaringan lambat (bukan crash plugin).
+  const SKIP_SMOKE = new Set(['tools/aksi.js', 'tools/asupan-ai.js', 'main/bootdoctor.js', 'tools/gameprice.js', 'tools/beasiswa.js', 'search/bola.js', 'search/news.js'])
   const crashed = []
   const timedOut = []
   const errored = []
