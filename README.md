@@ -6,7 +6,7 @@
 [![Node](https://img.shields.io/badge/Node.js-20%20%7C%2022-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/baileys-7.0.0--rc14-25D366?logo=whatsapp&logoColor=white)](https://github.com/WhiskeySockets/Baileys)
 [![Lisensi](https://img.shields.io/badge/lisensi-GPL--3.0-blue)](LICENSE)
-[![Tes](https://img.shields.io/badge/tes-±2.500%20kasus-brightgreen)](#pengujian)
+[![Tes](https://img.shields.io/badge/tes-2500%2B%20kasus-brightgreen)](#pengujian)
 [![Platform](https://img.shields.io/badge/platform-Ubuntu%20%7C%20Debian%20%7C%20Termux-lightgrey)](#instalasi)
 
 Sekali jalan, bot langsung mengirim **laporan startup** ke nomor owner lewat
