@@ -14,11 +14,15 @@ const FEATURE_CREDIT = "Fitur By: xorizn-bot\nSaluran Resmi: https://whatsapp.co
 
 const { generateWAMessageFromContent } = require('baileys');
 
-let handler = async (m, { sock }) => {
-  const raw = (sock && sock.sock) || sock
+let handler = async (m, { sock, conn }) => {
+  const client = sock || conn
+  const raw = (client && client.sock) || client
+  if (!raw || typeof raw.relayMessage !== 'function') return m.reply('Klien ini belum mendukung tombol interaktif.')
   const nomorown = (global.owner && global.owner[0]) || ''
   const linkch = 'https://whatsapp.com/channel/0029Vb80ZFEBPzjcJDKZ5n0i'
-  const msg = generateWAMessageFromContent(
+  let msg
+  try {
+  msg = generateWAMessageFromContent(
     m.chat,
     {
       interactiveMessage: {
@@ -93,6 +97,10 @@ let handler = async (m, { sock }) => {
       quoted: m
     }
   )
+  } catch (e) {
+    // Baileys 7 tidak menerima konten interactiveMessage lama; kirim teks kontak.
+    return m.reply(`👤 *Owner Bot*\n\nwa.me/${nomorown}\n\n📢 ${linkch}`)
+  }
 
   await raw.relayMessage(
     m.chat,

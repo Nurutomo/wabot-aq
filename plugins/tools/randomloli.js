@@ -1,19 +1,10 @@
 let handler = async (m, { conn, text }) => {
   let yh = global.loli
   let url = yh[Math.floor(Math.random() * yh.length)]
-  let buttons = [
-    { buttonId: '/loli', buttonText: { displayText: 'Get Again' }, type: 1 }
-  ]
-  const buttonsMessage = {
-    contentText: `
-Random Loli
-`.trim(), footerText: 'Lolinya Kaak',
-    buttons: buttons,
-    imageMessage: await conn.prepareMessageMedia({ url }, 'imageMessage'),
-    headerType: 'IMAGE'
-  }
-  const sendMsg = await conn.prepareMessageFromContent(m.chat, { buttonsMessage }, { quoted: m })
-  conn.relayWAMessage(sendMsg)
+  // [Audit 2026-12-05] prepareMessageMedia/prepareMessageFromContent (Baileys 3)
+  // tidak ada di LegacyClient; kirim gambar langsung lewat API Baileys 7.
+  if (typeof conn.sendMessage !== 'function') return m.reply('Klien tidak mendukung pengiriman gambar.')
+  await conn.sendMessage(m.chat, { image: { url }, caption: 'Random Loli' }, { quoted: m })
 }
 handler.command = /^(loli)$/i
 handler.tags = ['internet']

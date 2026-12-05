@@ -2,7 +2,8 @@ let R = Math.random
 let Fl = Math.floor
 let toM = a => '@' + a.split('@')[0]
 function handler(m, { groupMetadata }) {
-    let ps = groupMetadata.participants.map(v => v.jid)
+    let ps = (groupMetadata && Array.isArray(groupMetadata.participants)) ? groupMetadata.participants.map(v => v.jid) : []
+    if (!ps.length) return m.reply('Perintah ini hanya bisa dipakai di dalam grup.')
     let a = ps[Fl(R() * ps.length)]
     let b
     do b = ps[Fl(R() * ps.length)]

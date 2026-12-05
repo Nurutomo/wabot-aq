@@ -46,7 +46,7 @@ let handler = async (m, { conn }) => {
           ➕ 🪨 coal = [ ${zero5} ]
           ➕ ✨ emas = [ ${zero4} ] 	
           ➕ ✨ diamond = [ ${zero3} ] 		 
-          ${wm}`
+          ${global.wm || global.packname || ''}`
       ]
 
       let { key } = await conn.sendMessage(m.chat, {text: 'mencari tempat nambang.....'})

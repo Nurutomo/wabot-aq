@@ -113,7 +113,8 @@ async function handler(m, { sock }) {
     const args = m.args || []
     let name = args.join(' ') || m.pushName || m.sender.split('@')[0]
 
-    await m.react('🌙')
+    // [Audit 2026-12-05] smsg tidak memasang m.react; panggil hanya bila ada.
+    if (typeof m.react === 'function') await m.react('🌙').catch(() => {})
     await m.reply('🌙 *Memasuki alam mimpi...*')
     await new Promise(r => setTimeout(r, 1500))
 

@@ -1,10 +1,15 @@
 let handler  = async (m, { conn, text }) => {
-  let chats = conn.chats.all().filter(v => !v.read_only && v.message && !v.archive).map(v => v.jid)
-  let cc = conn.serializeM(text ? m : m.quoted ? await m.getQuotedObj() : false || m)
-  let teks = text ? text : cc.text
+  // [Audit 2026-12-05] serializeM/cMod (Baileys 3) tidak ada di LegacyClient.
+  let teks = (text || (m.quoted && m.quoted.text) || '').trim()
+  if (!teks) return m.reply('Contoh: .broadcast [teks] atau reply pesan yang mau disebar')
+  let chats = conn.chats.all().filter(v => !v.read_only && v.jid && !v.archive).map(v => v.jid)
   conn.reply(m.chat, `_Mengirim pesan broadcast ke ${chats.length} chat_`, m)
-  for (let id of chats) await conn.copyNForward(id, conn.cMod(m.chat, cc, /bc|broadcast/i.test(teks) ? teks : teks + '\n' + readMore + '「 All Chat Broadcast 」\n' + randomID(32)), true).catch(_=>_)
-  m.reply('Selesai Broadcast All Chat :)')
+  let gagal = 0
+  for (let id of chats) {
+    try { await conn.sendMessage(id, { text: teks }) }
+    catch (_) { gagal++ }
+  }
+  m.reply(`Selesai Broadcast All Chat :)${gagal ? ` (${gagal} gagal)` : ''}`)
 }
 handler.help = ['broadcast','bc'].map(v => v + ' <teks>')
 handler.tags = ['owner']

@@ -5,6 +5,11 @@ if (global.conns instanceof Array) console.log()// for (let i of global.conns) g
 else global.conns = []
 
 let handler = async (m, { conn, args, usedPrefix, command, isOwner }) => {
+  // [Audit 2026-12-05] API jadibot lama (new global.conn.constructor + loadAuthInfo)
+  // tidak ada di Baileys 7; gagalkan dengan pesan jelas, bukan TypeError.
+  if (!global.conn || typeof global.conn.loadAuthInfo !== 'function') {
+    return conn.reply(m.chat, 'Jadibot belum didukung di Baileys 7. Jalankan bot kedua lewat proses terpisah:\n`node . --session nama-sesi` lalu scan QR di terminal.', m)
+  }
   if (!global.db.data.settings[conn.user.jid].jadibot) return conn.sendButton(m.chat, 'Jadibot tidak aktif', '', isOwner ? `Aktifkan` : `Owner`, isOwner ? `${usedPrefix}1 jadibot` : `${usedPrefix}owner`, m)
   let parent = args[0] && args[0] == 'plz' ? conn : global.conn
   let auth = false

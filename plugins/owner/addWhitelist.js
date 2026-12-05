@@ -1,5 +1,5 @@
 let handler = async (m, { usedPrefix, command, text, args }) => {
-    if (!args || !['add', 'remove'].includes(args[0].toLowerCase())) throw `
+    if (!args || !args.length || !['add', 'remove'].includes(String(args[0]).toLowerCase())) throw `
 *Usage:* ${usedPrefix + command} <add|remove> number,number,...,number
 *Example:*
 ${usedPrefix + command} add 6281111111111,12345678901,0

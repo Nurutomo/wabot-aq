@@ -5,12 +5,17 @@ let handler = async(m, { conn, command }) => {
   let who
   if (m.isGroup) who = m.mentionedJid[0] ? m.mentionedJid[0] : m.quoted.sender
   else who = m.quoted.sender ? m.quoted.sender : m.sender
-  let pp = await conn.profilePictureUrl(who, 'image').catch((_) => "https://telegra.ph/file/24fa902ead26340f3df2c.png")
-  conn.sendFile(m.chat, pp, "nih bang.png", 'Selesai....', m, {jpegThumbnail: await(await fetch(pp)).buffer()})
+  // [Audit 2026-12-05] LegacyClient memakai getProfilePicture, bukan profilePictureUrl.
+  let pp = await conn.getProfilePicture(who).catch((_) => "https://telegra.ph/file/24fa902ead26340f3df2c.png")
+  let thumb = false
+  try { thumb = await (await fetch(pp)).buffer() } catch {}
+  conn.sendFile(m.chat, pp, "nih bang.png", 'Selesai....', m, thumb ? { jpegThumbnail: thumb } : {})
   } catch {
     let sender = m.sender
-    let pp = await conn.profilePictureUrl(sender, 'image').catch((_) => "https://telegra.ph/file/24fa902ead26340f3df2c.png")
-    conn.sendFile(m.chat, pp, 'pp.png', 'Selesai....', m, {jpegThumbnail: await(await fetch(pp)).buffer()})
+    let pp = await conn.getProfilePicture(sender).catch((_) => "https://telegra.ph/file/24fa902ead26340f3df2c.png")
+    let thumb = false
+    try { thumb = await (await fetch(pp)).buffer() } catch {}
+    conn.sendFile(m.chat, pp, 'pp.png', 'Selesai....', m, thumb ? { jpegThumbnail: thumb } : {})
   }
 }
 handler.help = ['ava <@tag/reply>']

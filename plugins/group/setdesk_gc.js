@@ -1,5 +1,10 @@
 let handler = async (m, { conn, args }) => {
- await conn.groupUpdateDescription(m.chat, `${args.join(" ")}`);
+  let teks = (args || []).join(' ').trim()
+  if (!teks) return m.reply('Contoh: .setdesk deskripsi grup yang baru')
+  // [Audit 2026-12-05] LegacyClient tidak punya groupUpdateDescription; pakai socket.
+  const raw = conn.sock || conn
+  if (typeof raw.groupUpdateDescription !== 'function') throw 'Fitur ini butuh klien Baileys 7 (groupUpdateDescription tidak tersedia).'
+  await raw.groupUpdateDescription(m.chat, teks)
   m.reply('Sukses mengganti deskripsi group')
 }
 

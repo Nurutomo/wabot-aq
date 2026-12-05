@@ -1,6 +1,8 @@
 let handler = async (m, { conn, args: [event], text }) => {
+    // [Audit 2026-12-05] event kosong membuat event.toLowerCase() melempar TypeError.
+    if (!event) throw 'Contoh: .simulate welcome @user (event: welcome, bye, delete, promote, demote)'
     let mentions = text.replace(event, '').trimStart()
-    let who = mentions ? conn.parseMention(mentions) : []
+    let who = mentions && typeof conn.parseMention === 'function' ? conn.parseMention(mentions) : []
     let participants = who.length ? who : [m.sender]
     let action = false
     m.reply(`Simulating ${event}...`)
@@ -27,11 +29,15 @@ let handler = async (m, { conn, args: [event], text }) => {
             break
         default: throw `List Event: welcome, bye, delete, promote, demote`
     }
-    if (action) return conn.onParticipantsUpdate({
-        jid: m.chat,
-        participants,
-        action
-    })
+    if (action) {
+        if (typeof conn.onParticipantsUpdate !== 'function') return m.reply('Simulasi event peserta belum didukung klien ini.')
+        return conn.onParticipantsUpdate({
+            jid: m.chat,
+            participants,
+            action
+        })
+    }
+    if (typeof conn.onDelete !== 'function') return m.reply('Simulasi delete belum didukung klien ini.')
     return conn.onDelete(m)
 }
 handler.help = ['simulate <event> [@mention]']

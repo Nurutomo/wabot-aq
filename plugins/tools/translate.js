@@ -18,6 +18,8 @@ Daftar bahasa yang didukung: https://cloud.google.com/translate/docs/languages
         text = args.join(' ')
     }
     if (!text && m.quoted && m.quoted.text) text = m.quoted.text
+    // [Audit 2026-12-05] Tanpa teks, hasil translate kosong dan result[0] melempar TypeError.
+    if (!text) throw err
 
     let result
     try {
@@ -32,7 +34,7 @@ Daftar bahasa yang didukung: https://cloud.google.com/translate/docs/languages
         })
         throw err
     } finally {
-        m.reply(result[0])
+        m.reply(Array.isArray(result) ? result[0] : String(result))
     }
 
 }

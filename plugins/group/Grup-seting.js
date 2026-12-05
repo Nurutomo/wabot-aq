@@ -4,7 +4,9 @@ let handler  = async (m, { conn, args, usedPrefix, command }) => {
 		'open': false,
 		'close': true,
 	}[(args[0] || '')]
-	await conn.updatePresence(m.chat, Presence.composing)
+	// [Audit 2026-12-05] LegacyClient tidak punya updatePresence/groupSettingChange.
+	const raw = conn.sock || conn
+	if (typeof raw.sendPresenceUpdate === 'function') await raw.sendPresenceUpdate(Presence.composing, m.chat).catch(() => {})
 	if (isClose === undefined)
 		throw `
 *Format salah! Contoh :*
@@ -12,7 +14,8 @@ let handler  = async (m, { conn, args, usedPrefix, command }) => {
   *○ ${usedPrefix + command} close*
   *○ ${usedPrefix + command} open*
 `.trim()
-	await conn.groupSettingChange(m.chat, GroupSettingChange.messageSend, isClose)
+	if (typeof raw.groupSettingUpdate !== 'function') throw 'Fitur ini butuh klien Baileys 7 (groupSettingUpdate tidak tersedia).'
+	await raw.groupSettingUpdate(m.chat, isClose ? 'announcement' : 'not_announcement')
 }
 handler.help = ['group *open / close*']
 handler.tags = ['group']

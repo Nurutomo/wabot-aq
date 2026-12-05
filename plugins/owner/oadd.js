@@ -1,33 +1,16 @@
-let fetch = require('node-fetch')
 let handler = async (m, { conn, text, participants }) => {
-  let _participants = participants.map(user => user.jid)
-  let users = (await Promise.all(
-    text.split(',')
-      .map(v => v.replace(/[^0-9]/g, ''))
-      .filter(v => v.length > 4 && v.length < 20 && !_participants.includes(v + '@s.whatsapp.net'))
-      .map(async v => [
-        v,
-        await conn.isOnWhatsApp(v + '@s.whatsapp.net')
-      ])
-  )).filter(v => v[1]).map(v => v[0] + '@c.us')
-  let response = await conn.groupAdd(m.chat, users)
-  let pp = await conn.getProfilePicture(m.chat).catch(_ => false)
-  let jpegThumbnail = pp ? await (await fetch(pp)).buffer() : false
-  for (let user of response.participants.filter(user => Object.values(user)[0].code == 403)) {
-    let [[jid, {
-      invite_code,
-      invite_code_exp
-    }]] = Object.entries(user)
-    let teks = `Mengundang @${jid.split('@')[0]} menggunakan invite...`
-    m.reply(teks, null, {
-      contextInfo: {
-        mentionedJid: conn.parseMention(teks)
-      }
-    })
-    await conn.sendGroupV4Invite(m.chat, jid, invite_code, invite_code_exp, false, 'Invitation to join my WhatsApp group', jpegThumbnail ? {
-      jpegThumbnail
-    } : {})
-  }
+  const daftar = (text || '').trim()
+  if (!daftar) return m.reply('Contoh: .oadd 6281111111111,6282222222222')
+  // [Audit 2026-12-05] groupAdd/isOnWhatsApp/sendGroupV4Invite (Baileys 3)
+  // tidak ada di LegacyClient; pakai API Baileys 7 di socket mentah.
+  const raw = conn.sock || conn
+  if (typeof raw.groupParticipantsUpdate !== 'function') throw 'Fitur ini butuh klien Baileys 7 (groupParticipantsUpdate tidak tersedia).'
+  const sudah = (participants || []).map(u => String(u.jid || u.id || '').split('@')[0])
+  const users = [...new Set(daftar.split(',').map(v => v.replace(/[^0-9]/g, '')).filter(v => v.length > 4 && v.length < 20 && !sudah.includes(v)))]
+  if (!users.length) return m.reply('Tidak ada nomor baru yang bisa ditambahkan.')
+  const res = await raw.groupParticipantsUpdate(m.chat, users.map(v => v + '@s.whatsapp.net'), 'add')
+  const gagal = (res || []).filter(x => x && x.status && x.status !== '200').length
+  m.reply(`Selesai menambahkan ${users.length - gagal} dari ${users.length} nomor.` + (gagal ? ` ${gagal} gagal (mungkin privasi/undangan).` : ''))
 }
 handler.help = ['add', '+'].map(v => 'o' + v + ' @user')
 handler.tags = ['owner']

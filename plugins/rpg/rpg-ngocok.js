@@ -27,7 +27,8 @@ return m.reply(`Kamu masih kelelahan\nTunggu ${clockString(timers)} lagi`)
 
 let pengocok = await conn.getName(m.sender)
 
-let ps = groupMetadata.participants.map(v => v.id)
+let ps = (groupMetadata && Array.isArray(groupMetadata.participants)) ? groupMetadata.participants.map(v => v.id) : []
+if (!ps.length) return m.reply('Perintah ini hanya bisa dipakai di dalam grup.')
 let target = ps[Math.floor(Math.random()*ps.length)]
 
 let diamond = Math.floor(Math.random()*5)

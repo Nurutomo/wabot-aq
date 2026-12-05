@@ -2,19 +2,24 @@ let handler = async (m, { conn, command, args }) => {
   const _ALIASMAP = { 'cl': 'clearchat', 'dltc': 'deletechat', 'mut': 'mutechat' }; // Fase 3 FIX-L: alias pendek -> kata asli
   command = _ALIASMAP[String(command).toLowerCase()] || command;
   let chats
-  if (/group|gc/i.test(args[0])) chats = conn.chats.array.filter(v => v.jid.endsWith('g.us') && !v.pin).map(v => v.jid)
-  else if (/chat|private/i.test(args[0])) chats = conn.chats.array.filter(v => v.jid.endsWith('.net') && !v.pin).map(v => v.jid)
-  else if (/all/i.test(args[0])) chats = conn.chats.array.filter(v => v.jid && !v.pin).map(v => v.jid)
+  const all = typeof conn.chats.all === 'function' ? conn.chats.all() : []
+  if (/group|gc/i.test(args[0] || '')) chats = all.filter(v => v.jid.endsWith('g.us') && !v.pin).map(v => v.jid)
+  else if (/chat|private/i.test(args[0] || '')) chats = all.filter(v => v.jid.endsWith('.net') && !v.pin).map(v => v.jid)
+  else if (/all/i.test(args[0] || '')) chats = all.filter(v => v.jid && !v.pin).map(v => v.jid)
   else chats = [m.chat]
   let isDelete = /^(delete)/i.test(command)
   let isClear = /^(clear)/i.test(command)
+  const raw = conn.sock || conn
+  if (typeof raw.chatModify !== 'function') return m.reply('Fitur ini butuh klien Baileys 7 (chatModify tidak tersedia).')
+  let gagal = 0
   for (let id of chats) {
-    if (isDelete || isClear) await conn.modifyChat(id, (isDelete ? 'delete' : 'clear'), {
-      includeStarred: false
-    }).catch(console.log)
-    else await conn.modifyChat(id, 'mute', -Math.floor(new Date / 1e3) * 1e3 - 1e3).catch(console.log)
+    try {
+      if (isDelete) await raw.chatModify({ delete: true }, id)
+      else if (isClear) await raw.chatModify({ clear: { messages: [] } }, id)
+      else await raw.chatModify({ mute: Date.now() + 31536000000 }, id)
+    } catch (_) { gagal++ }
   }
-  conn.reply(m.chat, chats.length + ` chat ${args[0] ? args[0] : ''} telah dib` + ((isDelete || isClear) ? 'ersihkan' : 'isukan selamanya'), m)
+  conn.reply(m.chat, chats.length + ` chat ${args[0] ? args[0] : ''} telah dib` + ((isDelete || isClear) ? 'ersihkan' : 'isukan selamanya') + (gagal ? ` (${gagal} gagal)` : ''), m)
 }
 handler.help = [
   'clearchat', 

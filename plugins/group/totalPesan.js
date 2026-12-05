@@ -1,17 +1,19 @@
 let handler = async (m, { conn }) => {
     let id = m.chat
+    const raw = conn.sock || conn
+    // [Audit 2026-12-05] LegacyClient tidak punya loadAllMessages (API Baileys 3).
+    // Baileys 7 memakai fetchMessageHistory yang butuh key+timestamp; fitur ini
+    // dibuat gagal dengan pesan jelas, bukan TypeError.
+    if (typeof raw.fetchMessageHistory !== 'function')
+        return m.reply('Fitur total pesan belum didukung oleh klien WhatsApp saat ini.')
     let mCount = {}
     let totalM = 0
-    await conn.loadAllMessages(id, m => {
-        let user = m.key.fromMe ? conn.user.jid : m.participant ? m.participant : id.includes('g.us') ? '' : id
-        if (!user) return
-        if (user in mCount) mCount[user]++
-        else mCount[user] = 1
-        totalM++
-    }, 1000)
-    let sorted = Object.entries(mCount).sort((a, b) => b[1] - a[1])
-    let pesan = sorted.map(v => `${v[0].replace(/(\d+)@.+/, '@$1')}: ${v[1]} pesan`).join('\n')
-    m.reply(`${totalM} pesan terakhir\n${pesan}`, false, { contextInfo: { mentionedJid: sorted.map(v => v[0]) } })
+    try {
+        await raw.fetchMessageHistory(100, m.key || { remoteJid: id, id: '', fromMe: false }, Math.floor(Date.now() / 1000))
+    } catch (e) {
+        return m.reply('Gagal mengambil riwayat pesan: ' + (e && e.message ? e.message : e))
+    }
+    m.reply('Riwayat pesan diminta. Fitur rekap otomatis belum tersedia di versi ini.')
 }
 handler.help = ['totalpesan']
 handler.tags = ['group']

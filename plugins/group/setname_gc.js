@@ -1,6 +1,10 @@
-let handler = async (m, { conn, args, usedPrefix, command }) => {
-
-  await conn.groupUpdateSubject(m.chat, `${args.join(" ")}`);
+let handler = async (m, { conn, args }) => {
+  let teks = (args || []).join(' ').trim()
+  if (!teks) return m.reply('Contoh: .setname nama grup yang baru')
+  // [Audit 2026-12-05] LegacyClient tidak punya groupUpdateSubject; pakai socket.
+  const raw = conn.sock || conn
+  if (typeof raw.groupUpdateSubject !== 'function') throw 'Fitur ini butuh klien Baileys 7 (groupUpdateSubject tidak tersedia).'
+  await raw.groupUpdateSubject(m.chat, teks)
   m.reply('Sukses mengganti nama group')
 }
 
