@@ -21,9 +21,11 @@ let handler = async (m, { text, usedPrefix }) => {
         m.reply(`*Kamu Kalah*\n\n${state}\n\nPoin (-)300 XP`)
     } else throw 'Terjadi kesalahan'
 }
-handler.help = ['suit [gunting|batu|kertas]']
+// [Audit bentrok 2026-12-04] 'suit' milik plugins/game/game-suit.js (hadiah uang);
+// 'suit2' sudah dipakai plugins/game/suitpvp.js. Versi berhadiah XP ini dipanggil .suitxp.
+handler.help = ['suitxp [gunting|batu|kertas]']
 handler.tags = ['game']
 
-handler.command = /^suit$/i
+handler.command = /^(suitxp)$/i
 
 module.exports = handler

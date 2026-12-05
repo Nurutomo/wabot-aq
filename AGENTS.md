@@ -1,6 +1,6 @@
 # Memori Proyek — wabot-aq
 
-Dokumen ini adalah ingatan kerja untuk sesi/agen berikutnya. Terakhir diperbarui: 2026-11-25.
+Dokumen ini adalah ingatan kerja untuk sesi/agen berikutnya. Terakhir diperbarui: 2026-12-05.
 
 ## Peta Proyek
 
@@ -419,3 +419,256 @@ Tiga handler dibuat di `plugins-foreign/richbot-roleplay/`:
 ## Kebijakan Adaptasi Repository Eksternal
 
 Kebijakan wajib untuk setiap repository GitHub yang diminta pengguna agar diadaptasikan ke WABot: `ADAPTATION_POLICY.md`. Audit sebelum setiap perubahan, jangan berhenti karena biaya token, tuntaskan inventaris sampai semua item punya status final, dokumentasikan manfaat/risiko, setiap endpoint lokal/pihak ketiga, detail tiap plugin/fitur, serta hasil verifikasi. Buat laporan MD terpisah per repository dan tautkan dari sini. Jangan mengklaim selesai jika masih ada HOLD atau pekerjaan yang belum diverifikasi.
+
+
+## Audit Isi Folder wabot-aq (2026-12-04)
+
+Audit menyeluruh atas isi folder kerja `/root/wabot` (repo `Azaelve/wabot-aq`, branch `Azl`). Tidak ada aksi WhatsApp live, deployment, credential, atau API key.
+
+### Cakupan yang diperiksa
+
+- Sintaks: 2.566 berkas `.js` (plugins, lib, src, tests, scripts, views, library, dan root) di-parse (acorn, ecmaVersion terbaru): **0 error sintaks**. `tmp/`, `node_modules/`, `wa-auth*/`, `logs/` dikecualikan.
+- `require` relatif di seluruh `plugins/`: semua menunjuk berkas yang benar-benar ada (lihat perbaikan tes di bawah).
+- Modul eksternal: tidak ada paket wajib yang hilang. `googleapis` (`lib/gdrive.js`) dan `img2braille` (`plugins/tools/img2braille.js`) sengaja lazy-require dengan pesan "butuh paket opsional".
+- `manifests/plugins.sha256`: 2.312 entri, `sha256sum -c` seluruhnya OK.
+- Suite uji: `node --test --test-force-exit tests/*.test.js` → **2.665 tes, 2.665 lulus, 0 gagal**.
+
+### Temuan dan perbaikan
+
+1. **Berkas terhapus tidak sengaja.** Commit `1d9102c` ("calc.js: ganti new Function ...") ikut menghapus `plugins/main/main-checkexp.js`, `plugins/download/snackvideodl.js`, dan `plugins/group/_simi.js.disabled`. Ketiganya dikembalikan dari `1d9102c^`; dua tes migrasi rtxzymd/xorizn yang bergantung padanya kembali lulus.
+2. **`tests/plugins-integrity.test.js` salah alarm.** Pemindai `require` relatif menghitung `require` yang hanya disebut di komentar (mis. "require('../../lib/utils') dihapus") dan require virtual engine richbot (`htmlcard`, `cards/*`, `style`, `daily`, dst. yang diselesaikan `lib/rich-engine.js`/shim `createWorldHandler` dan memang tidak ada di disk). Pemindai kini membuang komentar, mengenali require virtual, mengizinkan fallback opsional di dalam `try { ... }` satu baris, dan menuntut minimal 100 require benar-benar diperiksa agar tes tidak kosong.
+3. **Smoke test rara menandai handler network-first.** `main/bootdoctor.js` (8 probe, timeout 20 dtk/probe), `tools/gameprice.js` (CheapShark + thumbnail), dan `tools/beasiswa.js` (API beasiswa + DuckDuckGo HTML) memang memanggil jaringan tanpa jalur usage, sama seperti `tools/aksi.js`/`tools/asupan-ai.js` yang sudah dikecualikan. Ketiganya ditambahkan ke `SKIP_SMOKE` dengan alasan tertulis; cakupan tetap lewat tes require + metadata.
+4. **Daftar plugin NSFW kedaluwarsa.** `tests/jaky-nsfw-premium.test.js` masih mengharapkan 3 berkas; `plugins/nsfw/nsfw.js` (rewrite rara-aiB2-nsfw, premium, tag nsfw) sudah ada dan sah. Daftar diperbarui menjadi 4 berkas.
+5. **Dependency mati.** `package.json` memuat 8 paket yang tidak pernah di-`require` dan tidak dibutuhkan paket terpasang: `@bochilteam/scraper`, `got-scraping`, `gsmarena-api`, `node-os-utils`, `socket.io`, `socks-proxy-agent`, `ssh2`, `ytdl-core`. Semuanya dibuang (61 dependency tersisa). `link-preview-js` (dibutuhkan baileys), `ms` (dipakai debug/mongoose/send), dan `nodemon` (dipakai `npm start`) tetap dipertahankan meski tidak di-require langsung oleh kode bot.
+6. **Manifest diperbarui.** `manifests/plugins.sha256` dibuat ulang dengan `scripts/gen-manifest.js` setelah pemulihan berkas (2.312 entri).
+
+### Catatan / belum ditangani
+
+- `npm test` menjalankan `node --test` tanpa `--test-force-exit`; proses tidak keluar sendiri setelah semua tes selesai (ada handle/timer yang tertahan, ringkasan `# pass/# fail` tidak pernah tercetak). Gunakan `node --test --test-force-exit tests/*.test.js` untuk ringkasan lengkap.
+- `lib/gdrive.js` tidak di-`require` berkas mana pun (jalur mati); `plugins/downloader/gdrive.js` memakai jalur unduhan langsung sendiri. Dibiarkan sebagai referensi.
+- Fallback opsional di `plugins/downloader/komikcast.js` (`../lib/wa/message-type`) dan `plugins/downloader/komikdl.js` (`./lib-komiku`) tetap ada karena hanya dipakai saat mock test lokal; jalur deploy memakai `lib/` yang valid.
+
+
+## Audit Paket & Bentrok Perintah (2026-12-04)
+
+Lanjutan audit isi folder: kesehatan dependency dan tabrakan perintah antar-plugin. Tidak ada perubahan perilaku bot, tidak ada commit/push.
+
+### Dependency (`package.json` / `node_modules`)
+
+- `npm ls --depth=0`: **tidak ada UNMET/missing/invalid**; 119 paket top-level, 58 di antaranya `extraneous` (sisa paket yang sudah dilepas dari `package.json`; bersihkan dengan `npm prune` bila perlu).
+- `npm audit --omit=dev`: **49 kerentanan (4 low, 18 moderate, 23 high, 4 critical)**. Tidak ada yang berasal dari kode bot sendiri; semuanya lewat dependency:
+  - `critical`: `cross-spawn` (via `javascript-obfuscator` → `@vercel/blob` → `execa`), `form-data` (via `@zenaveline/scraper`), `piscina` (via `brainly-scraper-v2`), `request` (via `g-i-s`, `google-it`, `node-gtts`).
+  - `high` langsung: `baileys`, `btch-downloader`, `brainly-scraper-v2`, `javascript-obfuscator`, `link-preview-js`, `translate-google-api`, `url-regex`, `yt-search`, `@zenaveline/scraper`, `nodemon` (dev).
+  - `high` transitif: `sharp` (nested copy), `axios` 0.20 (nested; axios bot sendiri 1.21.1), `minimatch`, `semver`, `markdown-it`, `zod`, `@vercel/*`, `node-fzf`, `redstar`, `simple-update-notifier`, `brace-expansion`.
+  - `npm audit fix` hanya memperbaiki bagian yang tidak breaking; sisanya menuntut naik versi mayor (`baileys`, `jimp`, `jsdom`, `file-type`, `yargs`, `yt-search`) — belum dilakukan karena berisiko ke runtime bot.
+- `googleapis` dan `img2braille` tetap paket opsional (lazy `require` + pesan jelas), tidak ditambahkan ke `package.json`.
+
+### Bentrok perintah antar-plugin
+
+Metode: muat semua plugin lewat `lib/plugin-loader` (urutan muat sama seperti `main.js`), kumpulkan kamus 5.131 kata perintah dari `command` + `help`, lalu uji tiap kata ke tiap plugin. Plugin ber-`customPrefix` dan pola catch-all (`/(?:)/`, `/.*/`) dikecualikan karena tidak bersaing di prefix global. Hasil: **40 perintah direbut lebih dari satu plugin** — yang termuat lebih dulu menang, sisanya tidak terjangkau.
+
+- **Duplikat literal (24)** — dua plugin mendaftarkan perintah yang sama persis, jadi salah satunya mati: `age`/`umur` (cek/cekumur vs tools/umur), `apakah` (fun/apakah vs random/apakah2), `bucin`, `cekpacar`, `cuddle`, `demote`, `gacha`, `howgay`, `inventory`, `jodoh`, `kapan`, `kaya`, `kiss`, `member`, `poll` & `vote` (group/poll vs tools/poll), `preset`, `putus`, `slap`, `suit`, `tembak`, `terima`, `tolak`.
+- **Regex terlalu longgar (16)** — pola tanpa jangkar `$` menelan perintah plugin lain; pemenangnya justru plugin dengan pola eksak: `angkakata`, `berkebun`, `gachapull`, `halah`/`hilih` (`/^h([aiueo])l\1h/`), `killalljadibots`, `math2`, `nebang`, `pet`/`petshop`/`petevolve`/`petualang`/`petualangan`/`petualanggunung` (`/^(pet(shop|store)?|adopt)|^pts$/`), `pickup`, `tebakkata5`.
+- Rincian mesin: `/tmp/audit-commands.json` (sementara, di luar repo). Belum ada perbaikan perilaku — penggabungan/penghapusan perintah harus diputuskan per kasus karena menyangkut fitur yang sudah dipakai user.
+
+### Review `git diff` (belum di-commit)
+
+Isi diff 12 berkas lama + 5 berkas audit ini dibaca ulang. Catatan:
+
+- `lib/wa/index.js`: log debug `console.log('[wa] FULL ERROR close:', ...)` masih aktif di produksi (setiap reconnect). Disarankan digerbangi env (mis. `WA_DEBUG_ERRORS=1`) supaya log tidak banjir dan payload error tidak tercetak terus-menerus.
+- `main.js`: `onQR` sekarang menulis `qr.txt` + `qr.png` ke root proyek; keduanya **kredensial pairing**. Sudah ditambahkan ke `.gitignore` (sebelumnya tidak) supaya tidak ikut ter-commit.
+- `plugins/menu.js`: komentar lama menyebut `link-preview-js` tidak terpasang padahal paket itu ada di diff `package.json`; komentar diperbaiki (kartu tetap dihapus, bukan karena paketnya hilang).
+- `plugins/downloader/tiktok.js`: `duration` didestruktur tetapi tidak dipakai; dihapus dari destructuring.
+- Sisanya (`lib/api/jaky.js` timeout 60 dtk, `lib/y2mate.js` 360p untuk video >15 menit, `lib/xorizn/xorizn-context.js` tanpa `externalAdReply`, `groupStatusMessage` v1, `plugins/menu.js` tanpa kartu) konsisten dengan catatan tanggalnya masing-masing.
+
+### Verifikasi
+
+- `node --check` pada semua berkas yang diubah: lulus.
+- `node --test --test-force-exit tests/plugins-integrity.test.js tests/plugin-integrity.test.js tests/plugin-compat.test.js tests/plugin-compat-manifest.test.js tests/plugin-loader.test.js` → 41/41 lulus.
+- `manifests/plugins.sha256` dibuat ulang; `sha256sum -c` seluruh entri OK.
+
+
+## Perbaikan Bentrok Perintah (2026-12-04)
+
+Tindak lanjut audit di atas: 40 perintah yang direbut dua plugin atau lebih diperbaiki sehingga **tidak ada lagi tabrakan**. Aturannya: nama polos tetap di plugin yang menang saat ini (kecuali empat kasus yang jelas salah pemilik), plugin lain memakai alias yang sudah ada; kalau tidak punya, diberi nama baru yang diverifikasi belum terpakai.
+
+### Duplikat literal (24 → 0)
+
+| Perintah | Pemilik | Plugin lain | Nama pengganti |
+|---|---|---|---|
+| `umur`, `age` | `tools/umur.js` (kalkulator tanggal lahir) | `cek/cekumur.js` | `umurmental` (tetap `cekumur`, `ckmr`) |
+| `apakah` | `fun/apakah.js` | `random/apakah2.js` | `apakah2` |
+| `bucin` | `random/bucin.js` (quote) | `cek/cekbucin.js` | `bucinmeter` (tetap `cekbucin`, `ckbc`) |
+| `cekpacar`, `ckpc` | `fun/cekpacar.js` (DB xorizn) | `fun/fun-cekpacar.js` | `cekpacar2`, `ckpc2` |
+| `tembak`, `terima`, `tolak`, `putus` | `fun/fun-*.js` (global.db, tetap seperti sebelumnya) | `fun/tembak.js`, `terima.js`, `tolak.js`, `putus.js` (xorizn) | `propose`+`nembak`/`prop`, `accept`+`yes`, `reject`+`no`/`gaktau`, `breakup`+`cerai`/`brkp` |
+| `cuddle`, `kiss`, `slap` | `roleplay/cuddle.js`, `kiss.js`, `slap.js` | `random/stiker-nekopack.js` | `stickercuddle`, `stickerkiss`, `stickerslap` |
+| `demote`, `member`, `↓` | `group/demote.js` | `group/odemote.js` | dinonaktifkan (`disabled`) — identik dengan `demote.js`, dan `.odemote` sudah ada di `owner/odemote.js` |
+| `gacha` | `rpg/open.js` (buka crate) | `cek/cekgacha.js` | tetap `cekgacha`, `luck`, `ckgc` |
+| `howgay` | `random/how.js` (keluarga `how*`) | `fun/gay.js` | `gaygrup` (`gay` milik `tools/gay.js`) |
+| `inventory` | `rpg/rpg-inventory.js` (isi tas) | `rpg/inv.js` | tetap `inv`, `bal`, `money`, `xp` |
+| `jodoh` | `cek/cekjodoh.js` (kecocokan) | `random/jodoh.js` | `jodohprimbon`, `primjodoh` |
+| `kapan` | `fun/kapan.js` | `random/kapankah2.js` | `kapankah2`, `kap2` |
+| `kaya` | `cek/cekkaya.js` | `game/kaya.js` | tetap `rich`, `terkaya`, `topkaya`, `ric`, `ter`, `topk` |
+| `poll`, `vote`, `voting`, `survei` | `group/poll.js` | `tools/poll.js` | tetap `polling`, `pol` |
+| `preset` | `tools/preset.js` | `search/alightpreset.js` | tetap `alightpreset` |
+| `suit` | `game/game-suit.js` (hadiah uang) | `game/suit.js` (hadiah XP) | `suitxp` (`suit2` sudah dipakai `game/suitpvp.js`) |
+
+### Regex terlalu longgar (16 → 0)
+
+Pola tanpa jangkar `$` menelan perintah plugin lain; polanya dijangkarkan (dan sebagian alias ganda dilepas):
+
+- `game/tebakangka.js` `/^angka/` → `/^angka$/` (`.angkakata` kembali ke `tools/terbilang.js`)
+- `rpg/rpg-atm(tarik).js` `/^pull([0-9]+)|pull|pullall$/` → dijangkarkan (`.gachapull` kembali ke `game/games-mini.js`)
+- `tools/hlh.js` `/^h([aiueo])l\1h/` → `/^h([eou])l\1h$/` (`.halah`/`.hilih` tetap di `fun/halah.js`)
+- `rpg/rpg-kill.js` `/^(kill)/` → `/^(kill)$/` (`.killalljadibots` kembali ke `owner/stopalljadibot.js`)
+- `game/math.js` `/^math/` → `/^math$/` (`.math2` kembali ke `tools/mat.js`)
+- `random/pickk.js` `/^pick/` → `/^(pick|pickk)$/` (`.pickup` kembali ke `random/rizz.js`)
+- `game/tebakkata.js` `/^tebakkata|^tta$/` → `/^(tebakkata|tta)$/` (`.tebakkata5` kembali ke `game/wordle.js`)
+- `rpg/rpg-petstore.js` `/^(pet(shop|store)?|adopt)|^pts$/` → `/^(petstore|adopt|pts)$/` (`.pet`, `.petshop`, `.petevolve`, `.petualang*` kembali ke pemiliknya)
+- `rpg/berkebun.js` dijangkarkan; alias `berkebun` dilepas dari `rpg/berladang.js`
+- `rpg/rpg-nebang.js` dijangkarkan; alias `nebang` dilepas dari `rpg/woodcut.js`
+
+### Berkas yang berubah
+
+- `cek/cekumur.js`, `cek/cekbucin.js`, `cek/cekgacha.js`
+- `fun/gay.js`, `fun/fun-cekpacar.js`, `fun/tembak.js`, `fun/terima.js`, `fun/tolak.js`, `fun/putus.js`
+- `group/odemote.js`
+- `random/apakah2.js`, `random/stiker-nekopack.js`, `random/jodoh.js`, `random/kapankah2.js`, `random/pickk.js`
+- `rpg/inv.js`, `rpg/berladang.js`, `rpg/woodcut.js`, `rpg/rpg-petstore.js`, `rpg/rpg-atm(tarik).js`, `rpg/rpg-kill.js`, `rpg/rpg-nebang.js`, `rpg/berkebun.js`
+- `game/kaya.js`, `game/suit.js`, `game/tebakangka.js`, `game/math.js`, `game/tebakkata.js`
+- `tools/poll.js`, `tools/hlh.js`, `search/alightpreset.js`
+- `tests/migrasi-richbot.test.js`, `tests/migrasi-xorizn.test.js`
+
+### Verifikasi
+
+- Audit ulang (`plugin-loader` + kamus 5.141 kata perintah): **0 tabrakan** (sebelumnya 40).
+- `node --check` semua berkas yang diubah: lulus.
+- `node --test --test-force-exit tests/*.test.js` → **2.577 tes, 2.577 lulus, 0 gagal**.
+- `manifests/plugins.sha256` dibuat ulang; `sha256sum -c` semua entri OK.
+- Perubahan belum di-commit (menunggu review user).
+
+
+## Audit Ulang + Verifikasi (2026-12-05)
+
+Pemeriksaan diulang dari nol (bukan menyalin angka 2026-12-04); laporan rinci ada di
+`tmp/AUDIT-ULANG-20261205.md` (di luar git). Tidak ada aksi WhatsApp live, deploy, atau credential.
+
+### Hasil
+
+- `node --check` **2.574 berkas `.js`**: 0 error. Semua plugin dimuat: **2.312, 0 error muat** (2.311 setelah `layarkaca.js` dinonaktifkan); 8 plugin tanpa `command` (semua `*_ans.js` + listener `_antisticker`/`_antivirus`, wajar).
+- Tabrakan perintah: kamus **5.141** kata → **5.138** dimiliki, **0 tabrakan** (perbaikan 2026-12-04 bertahan).
+- `manifests/plugins.sha256`: **2.311 entri**, `sha256sum -c` **0 gagal** (dibuat ulang setelah perubahan di bawah).
+- Suite uji: `npm test` → **2.466/2.466 lulus, 0 gagal, exit 0** (run terakhir, setelah semua perubahan); run sebelumnya 2.475 / 2.520 / 2.600 — semua 0 gagal. Jumlah kasus bervariasi karena tes migrasi membangun subtes dari enumerasi disk.
+- Dependency: 61 dideklarasikan, 119 top-level, **58 `extraneous`**; `npm audit --omit=dev` **49 kerentanan (4 low, 18 moderate, 23 high, 4 critical)**, semuanya lewat dependency.
+- Pindai rahasia: `scripts/pre-commit.sh --scan-diff` bersih; `--scan-tree` 10 temuan yang **semuanya false positive** (hash hex di manifest + nomor sintetis di `tests/`). CI memakai mode diff — benar.
+
+### Perbaikan
+
+1. **`plugins/game/math.js` — `new Function` terakhir dihapus.** Hasil soal kini dihitung `evaluate()` dari `lib/arithmetic.js` (parser aman, tanpa eksekusi kode). Pembagi `0` pada mode ber-operator `/` diganti `1` supaya soal tidak menghasilkan `NaN` (dulu mustahil dijawab). Verifikasi: `node --check` lulus, `tests/arithmetic.test.js` 6/6, simulasi 21.000 soal (7 mode × 3.000) → 0 error / 0 `NaN`, manifest dibuat ulang.
+   Hit `eval`/`new Function` lain di `audit-scan.py` semuanya false positive: `owner/gantifile.js` (daftar pola pindai) dan komentar di `dbquery.js`, `runcrm.js`, `calc.js`.
+2. **`manifests/plugins.sha256`** dibuat ulang dengan `scripts/gen-manifest.js` (sudah memuat `download/snackvideodl.js`).
+
+### Tindak lanjut (eksekusi 2026-12-05, sesi yang sama)
+
+1. **`plugins/tools/layarkaca.js` dinonaktifkan** → `plugins/tools/layarkaca.js.disabled` (konvensi yang sudah dipakai 15 plugin lain di folder itu). Kode asli dipertahankan + catatan alasan di kepala berkas. Host `http://149.56.24.226/` diuji 2026-12-05: tidak menjawab. Konsekuensi: `.layarkaca`/`.la` tidak lagi terdaftar (plugin 2.312 → 2.311).
+2. **U+200E dihapus dari set prefix default** di `main.js:42`, `plugins/owner/setprefix.js`, `plugins/owner/resetprefix.js`. Sebelumnya pesan yang diawali karakter tak terlihat tetap dianggap perintah. U+200E di komentar watermark `plugins/maker/*` dibiarkan (non-fungsional).
+3. **`npm test` diberi `--test-force-exit`** (`package.json`): `node test.js && node --test --test-force-exit tests/*.test.js`. Proses kini keluar sendiri dan ringkasan tercetak (exit 0).
+4. **Smoke `search/bola.js` dikecualikan** (`tests/migrasi-rara.test.js` `SKIP_SMOKE`) — handler langsung menembak ESPN tanpa jalur usage, membuat smoke 3 dtk gagal acak. Sebelumnya lolos, lalu gagal 1× saat respons ESPN lambat.
+5. **`ADAPTATION.md` diselaraskan**: lapisan WA kini `baileys@7.0.0-rc14` + `lib/wa/`, Node ≥ 20, lowdb lewat `lib/lowdb/`.
+6. **`manifests/plugins.sha256` dibuat ulang**: 2.311 entri, `sha256sum -c` 0 gagal.
+
+### Masih terbuka
+
+- **`npm prune` belum dijalankan.** Dry-run: **menambah 133 paket dan menghapus 105 paket** — bukan sekadar membuang sisa, jadi butuh jendela maintenance + uji runtime setelahnya. 58 paket `extraneous` masih ada.
+- **49 kerentanan dependency** (4 critical) belum ditangani; `npm audit fix` non-breaking belum dijalankan.
+- Jumlah kasus suite bervariasi antar-run (**2.466 / 2.475 / 2.520 / 2.600**) karena tes migrasi membangun subtes dari hasil enumerasi disk; semua run **0 gagal**. Akar variasi belum ditelusuri.
+- `plugins/owner/webpanel.js` masih meng-hardcode `/root/wabot/plugins` (bind `127.0.0.1` + token acak: baik).
+- U+200E di komentar watermark `plugins/maker/{maker-wacall,maker-fakecallandro,maker-faketele,dictreveal,noteig}.js` (kosmetik, tidak memengaruhi perintah).
+
+### Audit independen paralel + rekonsiliasi
+
+Sesi lain menulis `docs/AUDIT-2026-12-05.md` (tidak ter-track) saat audit ini berjalan: kritik
+menyeluruh dengan bukti `file:line` — `spamcall.js` publik, `menfess.js` tanpa rate-limit,
+`exec.js` (catch-all eval, rowner, **tidak** ada di `DANGEROUS_COMMANDS`), `exec2.js` (shell),
+kode konfirmasi C3 dikirim ke chat yang sama, key Piesocket/ig2/aicover hardcoded,
+`config.js` skip-worktree (`git ls-files -v` → `S`), honeytoken tidak aktif di `config.js` live,
+SSRF guard fail-open (`lib/api/http.js:44-52`), PII di `logs/user-errors.jsonl`,
+CI tanpa `npm ci`, `comment-run.yml` pin tag, `package-lock.json` di-ignore, `nodemon` di
+dependencies, `postinstall` menambal `node_modules`.
+
+Klaim dokumen itu diverifikasi ulang di sesi ini dan **semuanya cocok** kecuali angka
+(2.632 tes dan 2.250 file `.bak`): suite tidak punya angka tetap, dan `*.bak*` = **740**
+di luar `node_modules/`/`tmp/`/`.git/`. Bagian "Pembaruan status" di dokumen itu mencatat
+yang sudah dikerjakan sesi ini.
+
+Sudah ditindaklanjuti dari daftar itu: U+200E prefix, `npm test` + `--test-force-exit`,
+`backup/` di `.gitignore`, tes regresi tabrakan perintah
+(`tests/commands-no-collision.test.js`, diverifikasi bisa menangkap regresi), dan
+`layarkaca.js` dinonaktifkan. Sisanya butuh keputusan pemilik (lihat daftar di dokumen).
+
+## Perbaikan Keamanan & Kebersihan Repo (2026-12-05)
+
+Lanjutan audit: seluruh temuan "butuh keputusan" dari `docs/AUDIT-2026-12-05.md`
+dikerjakan dengan izin pemilik. Rincian + bukti ada di `tmp/AUDIT-ULANG-20261205.md` §10.
+
+### Keamanan
+
+- **`.spamcall` dinonaktifkan** (`plugins/tools/spamcall.js.disabled`) — perintah publik
+  yang memicu layanan spam panggilan. Jangan dihidupkan tanpa rowner + whitelist.
+- **`.menfess` dibatasi 5 kiriman/hari/pengirim** (`menfessHari`/`menfessCount` di user DB, WIB).
+  Simulasi: 7 kiriman → 5 terkirim, 2 diblokir.
+- **`tools/exec.js` masuk `DANGEROUS_COMMANDS`** (`handler.js`) — eval catch-all kini lewat
+  konfirmasi dua langkah C3.
+- **Key hardcoded bisa dioverride env**: `PIESOCKET_API_KEY` (quoridormp, battleshipmp),
+  `IG2_API_KEY` (downloader/ig2), `ZETTAI_API_KEY` (ai/aicover). Fallback lama tetap ada;
+  **key lama masih perlu dirotasi** oleh pemilik akun.
+- **`config.js` tidak di-track lagi** (skip-worktree dilepas, di-`.gitignore`); `index.js`
+  membuatnya dari `.example.config.js` pada start pertama. `.update`/`git pull` tidak lagi
+  bentrok dengan config live.
+- **Honeytoken aktif**: `config.js` memuat `HONEYTOKEN-wabot-0000-xxxx` (nilai palsu), jadi
+  kebocoran isi config memicu alarm di `logs/honeytoken-alert.jsonl`.
+- **Kredensial pairing**: `qr.txt`/`qr.png`/`pairing-code.txt` ditulis mode `0600` dan
+  dihapus saat koneksi `open`.
+- **SSRF guard fail-closed** (`lib/api/http.js`): error validasi tidak lagi ditelan.
+- **PII di log error disamarkan** (`lib/error-log.js`): `sender`/`chat` via `maskJid`, nomor
+  di `text` disamarkan. Konsekuensi: entri lama di `logs/user-errors.jsonl` masih utuh.
+
+### Repo & CI
+
+- `package-lock.json` **di-track** (keluar dari `.gitignore`, disinkronkan; `nodemon` masuk
+  `devDependencies`), CI memakai **`npm ci`** sebelum `npm test`.
+- `comment-run.yml`: `allowed-associations` → **OWNER** saja + `permissions: contents: read`.
+- **739 file `*.bak*`** diarsipkan ke `/root/wabot-bak-files-20261205.tar.gz` lalu dihapus
+  (`wa-auth.bak-*/` berisi sesi WhatsApp — tidak disentuh).
+- `start` = `node index.js`; `dev` = `nodemon -x node index.js`.
+
+### Masih terbuka
+
+- `npm prune` (dry-run: +133/−105 paket) belum dijalankan; `node_modules` tidak berubah.
+- 49 kerentanan dependency belum ditangani.
+- Rotasi key Piesocket/ig2/aicover menunggu pemilik akun.
+- Belum ada tes yang memastikan plugin berbahaya terdaftar di `DANGEROUS_COMMANDS`.
+- Jumlah kasus suite bervariasi antar-run (2.466–2.600); selalu 0 gagal.
+
+### Batch ketiga: dependency bersih, tes kebijakan, memori
+
+- **`npm ci` bersih divalidasi**: `node_modules` 1,1 GB → **897 MB**, 119 paket
+  top-level → **61** (persis `package.json`), **58 → 0 extraneous**. 36 paket lama
+  (`socket.io*`, `ssh2`, `socks-proxy-agent`, `ytdl-core`, `got-scraping`,
+  `gsmarena-api`, `node-os-utils`, `@bochilteam/*`, …) dihapus setelah dipastikan
+  tidak ada `require` di kode bot. Jalur CI (`npm ci` + `npm test`) terbukti jalan.
+- **`npm audit fix` DIBATALKAN**: selain menurunkan kerentanan 49 → 46, ia menaikkan
+  **`baileys` 7.0.0-rc14 → 7.0.2** (range `^7.0.0-rc14` mengizinkan rilis stabil).
+  Lockfile dikembalikan dan `npm ci` dijalankan ulang → rc14 terpasang lagi.
+  **Jangan jalankan `npm audit fix`/`npm update` tanpa uji WhatsApp live**; kalau perlu,
+  kunci `baileys` ke versi eksak lebih dulu. Sisa kerentanan: 46 (4 critical).
+- **Memori**: `lib/cooldown.js` + `lib/rate-limit.js` kini memangkas entri kedaluwarsa
+  saat map melewati 5.000 kunci (`sweep()` diekspor). Dulu tumbuh tanpa batas pada
+  bot 24/7.
+- **Tes kebijakan perintah berbahaya** (`tests/dangerous-commands.test.js`): daftar
+  `DANGEROUS_COMMANDS` wajib memuat 7 perintah kritis, tiap kunci wajib menunjuk plugin
+  yang ada, dan plugin yang membuat kode dari string wajib bergerbang C3. Diverifikasi
+  bisa menangkap regresi.
+- **State runtime** `lib/broadcast-schedule.json`, `plugins/rpg/island.json`,
+  `plugins/rpg/survival_user.json` di-`.gitignore` (dibuat plugin saat bot jalan,
+  sempat ikut ter-`git add`).

@@ -4,8 +4,9 @@ const { wrapRichbot } = require('../../lib/richbot-wrap.js')
 const { getDatabase } = require('../../lib/xorizn/xorizn-database.js');
 const { saluranCtx } = require('../../lib/xorizn/xorizn-context.js');
 const pluginConfig = {
-  name: "terima",
-  alias: ["accept", "yes"],
+  // [Audit bentrok 2026-12-04] "terima" dipakai plugins/fun/fun-terima.js (global.db).
+  name: "accept",
+  alias: ["yes"],
   category: "fun",
   description: "Menerima tembakan dari seseorang",
   usage: ".terima @tag",

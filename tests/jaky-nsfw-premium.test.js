@@ -18,7 +18,8 @@ test('semua plugin NSFW lokal: require OK + handler.premium === true + tag nsfw'
     .filter((f) => f.endsWith('.js') && !f.includes('.bak'))
     .sort()
   // Yang diketahui saat audit 2026-11-30: pornhub, videobkp, xnxx.
-  assert.deepEqual(files, ['pornhub.js', 'videobkp.js', 'xnxx.js'])
+  // 2026-12-04: nsfw.js ditambahkan (rewrite rara-aiB2-nsfw, premium, tag nsfw).
+  assert.deepEqual(files, ['nsfw.js', 'pornhub.js', 'videobkp.js', 'xnxx.js'])
   for (const file of files) {
     const handler = require(path.join(NSFW_DIR, file))
     assert.equal(typeof handler, 'function', `${file}: handler harus function`)

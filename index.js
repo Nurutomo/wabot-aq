@@ -1,6 +1,22 @@
 console.log('Starting...')
 let { spawn } = require('child_process')
 let path = require('path')
+let fs = require('fs')
+// [Audit 2026-12-05] config.js TIDAK di-track git (berisi nomor owner + key
+// lokal). Clone baru: berkas ini dibuat dari template, lalu wizard mengisi
+// nomor owner/bot pada start pertama (lib/setup-wizard isFirstRun).
+{
+  const configPath = path.join(__dirname, 'config.js')
+  const contoh = path.join(__dirname, '.example.config.js')
+  if (!fs.existsSync(configPath)) {
+    if (fs.existsSync(contoh)) {
+      fs.copyFileSync(contoh, configPath)
+      console.log('[setup] config.js belum ada — dibuat dari .example.config.js')
+    } else {
+      console.error('[setup] config.js dan .example.config.js tidak ada — bot tidak bisa start.')
+    }
+  }
+}
 let package = require('./package.json')
 const { createRestartPolicy } = require('./lib/restart-policy')
 const CFonts  = require('cfonts')

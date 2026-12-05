@@ -61,9 +61,11 @@ let handler = async (m, { conn, text }) => {
     })
   }
 }
-handler.help = ['cekpacar']
+handler.help = ['cekpacar2']
 handler.tags = ['fun']
-handler.command = /^(cekpacar)$|^ckpc$/i
+// [Audit bentrok 2026-12-04] 'cekpacar'/'ckpc' milik plugins/fun/cekpacar.js (xorizn, DB xorizn).
+// Versi ini memakai global.db.data.users, jadi dipisah namanya agar status pasangan tidak campur.
+handler.command = /^(cekpacar2)$|^ckpc2$/i
 handler.limit = true
 handler.group = true
 handler.fail = null

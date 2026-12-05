@@ -103,9 +103,10 @@ Banned: *No*
 `.trim()
     conn.reply(m.chat, str, m)
 }
-handler.help = ['inventory', 'inv']
+handler.help = ['inv', 'bal', 'money']
 handler.tags = ['rpg']
-handler.command = /^(inv(entory)?|bal|money|e?xp|nv)$/i // 'level' dihapus: bentrok dgn xp/levelup.js
+// [Audit bentrok 2026-12-04] 'inventory' diserahkan ke plugins/rpg/rpg-inventory.js (isi tas).
+handler.command = /^(inv|bal|money|e?xp|nv)$/i // 'level' dihapus: bentrok dgn xp/levelup.js
 module.exports = handler
 
 const more = String.fromCharCode(8206)

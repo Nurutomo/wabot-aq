@@ -16,8 +16,29 @@
 //     sendiri ditolak; hanya DM (m.isGroup -> throw, pola target).
 // Catatan penyalahgunaan: menfess anonim bisa dipakai untuk spam/pelecehan
 // ke nomor acak. Batas 500 karakter + DM-only + sesi balas 24 jam
-// dipertahankan dari sumber; tidak ada rate-limit tambahan di batch ini.
+// dipertahankan dari sumber. Kuota harian per pengirim ditambahkan pada
+// audit 2026-12-05 (lihat MENFESS_PER_HARI di bawah).
 const SESSION_TTL = 24 * 60 * 60 * 1000 // 24 jam
+// [Audit 2026-12-05] Batas harian per pengirim (A2): menfess anonim tanpa batas
+// bisa dipakai spam/pelecehan ke nomor acak. Kuota disimpan di user DB
+// (menfessHari + menfessCount), jadi bertahan setelah restart.
+const MENFESS_PER_HARI = 5
+const MENFESS_TZ_OFFSET = 7 * 3600 * 1000 // WIB
+
+function ambilKuotaMenfess(sender) {
+  try {
+    const users = global.db && global.db.data && global.db.data.users
+    if (!users) return true
+    const u = users[sender] || (users[sender] = {})
+    const hari = new Date(Date.now() + MENFESS_TZ_OFFSET).toISOString().slice(0, 10)
+    if (u.menfessHari !== hari) { u.menfessHari = hari; u.menfessCount = 0 }
+    if ((u.menfessCount || 0) >= MENFESS_PER_HARI) return false
+    u.menfessCount = (u.menfessCount || 0) + 1
+    return true
+  } catch (e) {
+    return true // jangan gagalkan fitur hanya karena DB tak siap
+  }
+}
 
 const ROMANTIC_KEYS = ['sayang', 'cinta', 'suka', 'kangen', 'rindu', 'romantis', 'naksir', 'crush', 'gebetan', 'heart', 'hati', 'jatuh hati', 'perasaan', 'love', 'baper', 'soulmate']
 const FUNNY_KEYS = ['wkwk', 'haha', 'lol', 'ngakak', 'lucu', 'jahil', 'iseng', 'gokil', 'kocak', 'absurd', 'cringe', 'santai', 'random']
@@ -111,6 +132,13 @@ let handler = async function (m, { conn, text, usedPrefix, command }) {
   }
 
   const parts = text.trim().split(/\s+/)
+
+  if (!ambilKuotaMenfess(m.sender)) {
+    throw (
+      `⏳ *Kuota menfess harian habis* (${MENFESS_PER_HARI}/hari)\n\n` +
+      `Coba lagi besok ya. Batas ini mencegah menfess dipakai untuk spam ke nomor acak.`
+    )
+  }
 
   // ── MODE BALAS ──
   if (parts[0].toLowerCase() === 'balas') {

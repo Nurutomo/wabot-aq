@@ -4,8 +4,9 @@ const { wrapRichbot } = require('../../lib/richbot-wrap.js')
 const { getDatabase } = require('../../lib/xorizn/xorizn-database.js');
 const { saluranCtx } = require('../../lib/xorizn/xorizn-context.js');
 const pluginConfig = {
-  name: "tolak",
-  alias: ["reject", "no", "gaktau"],
+  // [Audit bentrok 2026-12-04] "tolak" dipakai plugins/fun/fun-tolak.js (global.db).
+  name: "reject",
+  alias: ["no", "gaktau"],
   category: "fun",
   description: "Menolak tembakan dari seseorang",
   usage: ".tolak @tag",

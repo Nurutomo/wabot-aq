@@ -1,3 +1,8 @@
+// [Audit 2026-12-05] Angka soal dihitung dengan parser aman lib/arithmetic.js,
+// bukan `new Function(...)`. Input tetap dari modes (bukan pesan user), tetapi
+// konstruksi mirip eval dihapus supaya tidak ada jalur eksekusi kode sama sekali.
+const { evaluate } = require('../../lib/arithmetic.js')
+
 let handler = async (m, { conn, args, usedPrefix }) => {
   conn.math = conn.math ? conn.math : {}
   if (args.length < 1) throw `
@@ -25,7 +30,8 @@ Contoh penggunaan: ${usedPrefix}math medium
 }
 handler.help = ['math <mode>']
 handler.tags = ['game']
-handler.command = /^math/i
+// [Audit bentrok 2026-12-04] dijangkarkan: /^math/ menelan .math2 (tools/mat.js).
+handler.command = /^math$/i
 
 module.exports = handler
 
@@ -51,7 +57,9 @@ function genMath(mode) {
   let a = randomInt(a1, a2)
   let b = randomInt(b1, b2)
   let op = pickRandom([...ops])
-  let result = (new Function(`return ${a} ${op.replace('/', '*')} ${b < 0 ? `(${b})` : b}`))()
+  // [Audit 2026-12-05] Pembagi 0 membuat hasil NaN dan soal mustahil dijawab.
+  if (op === '/' && b === 0) b = 1
+  let result = evaluate(`${a} ${op} ${b < 0 ? `(${b})` : b}`)
   if (op == '/') [a, result] = [result, a]
   return {
     str: `${a} ${operators[op]} ${b}`,

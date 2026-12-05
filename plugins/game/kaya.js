@@ -26,8 +26,9 @@ let handler = async (m, { conn }) => {
   )
 }
 
-handler.command = /^(kaya|rich|richest|terkaya|topkaya|ric|ter|topk)$/i
-handler.help = ['kaya']
+// [Audit bentrok 2026-12-04] 'kaya' milik plugins/cek/cekkaya.js (meter kekayaan).
+handler.command = /^(rich|richest|terkaya|topkaya|ric|ter|topk)$/i
+handler.help = ['terkaya']
 handler.tags = ['ekonomi']
 
 module.exports = handler

@@ -39,7 +39,9 @@ function pickMedia(m) {
   return null
 }
 
-const APIKEY = 'zet_free100'
+// [Audit 2026-12-05] Key ini dibagi semua instalasi (bocor di source publik).
+// Set ZETTAI_API_KEY di environment dan rotasi key lama.
+const APIKEY = process.env.ZETTAI_API_KEY || 'zet_free100'
 const BASE = 'https://zettai.my.id/api/v1/ai/cover'
 const SHORTCUT = ['patrick', 'villager', 'miku']
 const DEFAULT_MODEL = 'patrick'

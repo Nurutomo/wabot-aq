@@ -12,7 +12,8 @@ const { addExpWithLevelCheck } = require('../../lib/xorizn/xorizn-level.js');
 
 const pluginConfig = {
   name: "berladang",
-  alias: ["farm", "tanam", "berkebun", "brl", "bern"],
+  // [Audit bentrok 2026-12-04] "berkebun" milik plugins/rpg/berkebun.js.
+  alias: ["farm", "tanam", "brl", "bern"],
   category: "rpg",
   description: "Berladang untuk mendapat hasil panen",
   usage: ".berladang",

@@ -63,9 +63,10 @@ let handler = async (m, { conn, text, args, usedPrefix, command }) => {
   return m.reply(output.trim())
 }
 
-handler.help = ['alightpreset <link tiktok>', 'preset <link tiktok>']
+// [Audit bentrok 2026-12-04] 'preset' milik plugins/tools/preset.js (preset link VT).
+handler.help = ['alightpreset <link tiktok>']
 handler.tags = ['search']
-handler.command = /^(alightpreset|preset)$/i
+handler.command = /^alightpreset$/i
 handler.owner = false
 handler.mods = false
 handler.premium = false

@@ -8,7 +8,12 @@ const stickerLib = require('../../lib/sticker.js')
 
 let handler = async (m, { conn, command }) => {
   // [Fase 3 Fix-F 2026-11-29] normalisasi alias pendek -> kata asli (dispatcher)
-  const _ALIASMAP = { 'fg': 'fox_girl' };
+  const _ALIASMAP = {
+    'fg': 'fox_girl',
+    // [Audit bentrok 2026-12-04] cuddle/slap/kiss versi roleplay ada di
+    // plugins/roleplay/, jadi versi stiker nekos.life dipanggil dengan awalan 'sticker'.
+    'stickercuddle': 'cuddle', 'stickerslap': 'slap', 'stickerkiss': 'kiss'
+  };
   command = _ALIASMAP[command] || command;
   
   let available = [
@@ -36,7 +41,7 @@ let handler = async (m, { conn, command }) => {
   }
 }
 
-handler.command = /^(smug|woof|8ball|goose|cuddle|slap|v3|gecg|fox_girl|lizard|meow|kiss|tickle|spank|ngif|fg)$/i
+handler.command = /^(smug|woof|8ball|goose|v3|gecg|fox_girl|lizard|meow|tickle|spank|ngif|fg|stickercuddle|stickerslap|stickerkiss)$/i
 handler.tags = ['random']
 handler.help = ['smug', 'woof', '8ball', 'goose', 'cuddle', 'slap', 'v3', 'gecg', 'fox_girl', 'lizard', 'meow', 'kiss', 'tickle', 'spank', 'ngif']
 

@@ -22,7 +22,8 @@ let handler = async (m, { conn, usedPrefix, text }) => {
 }
 handler.help = ['nebang']
 handler.tags = ['rpg']
-handler.command = /^(nebang)/i
+// [Audit bentrok 2026-12-04] dijangkarkan (alias 'nebang' juga ada di rpg/woodcut.js).
+handler.command = /^(nebang)$/i
 handler.group = true
 handler.rpg = true
 handler.fail = null

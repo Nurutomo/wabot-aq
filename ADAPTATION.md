@@ -6,8 +6,8 @@ Panduan ini digunakan untuk mengadaptasi fitur dari repository sumber ke WABot. 
 ## Target
 - Path target: `/root/wabot`
 - Module system: CommonJS (`require` / `module.exports`) — jangan migrasikan ke ESM.
-- WhatsApp layer: `@adiwajshing/baileys` (WAConnection lama).
-- Database: lowdb (`database.json`).
+- WhatsApp layer: `baileys@7.0.0-rc14` (ESM) lewat lapisan kompat `lib/wa/` (`client`, `normalize`, `legacy`, `content`, `chats`, `jid`, `lifecycle`) — bukan `@adiwajshing/baileys`/WAConnection lama lagi. Node minimum 20 (runtime: Node 22).
+- Database: lowdb (`database.json`) lewat vendored CJS `lib/lowdb/`.
 
 ## Tahap 1 — Audit
 1. Periksa struktur repository target dan sumber.

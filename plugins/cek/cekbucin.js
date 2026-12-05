@@ -12,7 +12,8 @@ const { runCekAnimation } = require('../../lib/rich-cek-engine')
 const { wrapRichbot } = require('../../lib/richbot-wrap')
 const pluginConfig = {
   name: 'cekbucin',
-  alias: ['bucin', 'ckbc'],
+  // [Audit bentrok 2026-12-04] 'bucin' diserahkan ke plugins/random/bucin.js (quote bucin).
+  alias: ['bucinmeter', 'ckbc'],
   category: 'cek',
   description: 'Cek tingkat kebucinan (radar hiburan interaktif)',
   usage: '.cekbucin [@user / reply / nama]',

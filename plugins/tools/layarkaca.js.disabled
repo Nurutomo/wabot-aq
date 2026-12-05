@@ -1,3 +1,10 @@
+// DINONAKTIFKAN 2026-12-05 (audit ulang).
+// Alasan: (1) `cheerio` dipakai tanpa require -> ReferenceError saat dipanggil,
+// (2) `cheerio.load(res.data)` padahal node-fetch tidak punya `.data`,
+// (3) mengambil http://149.56.24.226/ (HTTP polos ke IP literal, tanpa TLS), host uji 2026-12-05 tidak menjawab.
+// Bila ingin dihidupkan lagi: tulis ulang lewat lib/api/http.js + host HTTPS, lalu rename ke .js.
+// Kode asli dipertahankan di bawah untuk referensi.
+
 let fetch = require('node-fetch')
 let { JSDOM } = require('jsdom')
 let handler = async (m, { text, usedPrefix, command }) => {

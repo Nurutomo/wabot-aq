@@ -12,7 +12,8 @@ const { addExpWithLevelCheck } = require('../../lib/xorizn/xorizn-level.js');
 
 const pluginConfig = {
   name: "woodcut",
-  alias: ["chop", "nebang", "kayu", "woo"],
+  // [Audit bentrok 2026-12-04] "nebang" milik plugins/rpg/rpg-nebang.js.
+  alias: ["chop", "kayu", "woo"],
   category: "rpg",
   description: "Menebang pohon untuk mendapatkan kayu",
   usage: ".woodcut",

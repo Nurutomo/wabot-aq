@@ -45,6 +45,14 @@ function canonicalTag(tag) {
   const t = String(tag).trim().toLowerCase()
   return tagAliases[t] || t
 }
+
+// Link preview (externalAdReply) DIHAPUS 2026-12-05 atas permintaan user:
+// kartu preview bikin .menu <kategori> / .menu all tidak tampil di WA.
+// (link-preview-js sejak itu sudah dipasang untuk kebutuhan Baileys, tapi
+// kartunya tetap tidak dikembalikan.)
+// Semua menu kini dikirim polos (teks / gambar / GIF), tanpa kartu.
+// Banner .menu-nya sendiri tetap dikirim sebagai GIF (video gifPlayback)
+// supaya gerak — lihat pengiriman di bawah.
 const defaultMenu = {
   before: `
 ╭─「 🥀 %me 👁️ 」
@@ -287,26 +295,48 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
       readmore: readMore
     }
     text = text.replace(new RegExp(`%(${Object.keys(replace).sort((a, b) => b.length - a.length).join`|`})`, 'g'), (_, name) => '' + replace[name])
-    // Banner gambar (hanya indeks `.menu` tanpa argumen, dan hanya kalau
-    // tidak ada override `conn.menu` string): kirim kaneki-shibo.jpg dengan
-    // caption berisi indeks LENGKAP, supaya tidak ada info hilang kalau
-    // gambar gagal. Gagal apa pun (file hilang, sendMessage tidak ada /
-    // throw) -> jatuh ke reply teks biasa.
+    // Banner (hanya indeks `.menu` tanpa argumen, dan hanya kalau
+    // tidak ada override `conn.menu` string): coba GIF gerak dulu
+    // (assets/menu-banner.mp4, gifPlayback), lalu gambar JPG
+    // (kaneki-shibo.jpg). Caption berisi indeks LENGKAP, supaya tidak
+    // ada info hilang kalau gambar gagal. Gagal apa pun (file hilang,
+    // sendMessage tidak ada / throw) -> jatuh ke reply teks biasa.
     const isIndex = !q
     let sentAsImage = false
     if (isIndex && typeof conn.menu !== 'string' && typeof conn.sendMessage === 'function') {
       try {
-        const bannerPath = path.join(__dirname, '../assets/readme/kaneki-shibo.jpg')
-        if (fs.existsSync(bannerPath)) {
-          const img = fs.readFileSync(bannerPath)
-          if (img && img.length) {
-            await conn.sendMessage(m.chat, { image: img, caption: text.trim() }, { quoted: m })
+        const gifPath = path.join(__dirname, '../assets/menu-banner.mp4')
+        if (fs.existsSync(gifPath)) {
+          const vid = fs.readFileSync(gifPath)
+          if (vid && vid.length) {
+            // GIF TANPA externalAdReply: kombinasi gifPlayback +
+            // externalAdReply tidak tampil di WA (menu 2026-12-03 tidak
+            // muncul padahal bot sudah kirim 462 KB tanpa error).
+            await conn.sendMessage(m.chat, { video: vid, gifPlayback: true, caption: text.trim() }, { quoted: m })
             sentAsImage = true
           }
         }
-      } catch (_) { /* fallback ke reply teks di bawah */ }
+      } catch (_) { /* lanjut ke JPG */ }
+      if (!sentAsImage) {
+        try {
+          const bannerPath = path.join(__dirname, '../assets/readme/kaneki-shibo.jpg')
+          if (fs.existsSync(bannerPath)) {
+            const img = fs.readFileSync(bannerPath)
+            if (img && img.length) {
+              await conn.sendMessage(m.chat, { image: img, caption: text.trim() }, { quoted: m })
+              sentAsImage = true
+            }
+          }
+        } catch (_) { /* fallback ke reply teks di bawah */ }
+      }
     }
-    if (!sentAsImage) conn.reply(m.chat, text.trim(), m)
+    if (!sentAsImage) {
+      if (typeof conn.sendMessage === 'function') {
+        await conn.sendMessage(m.chat, { text: text.trim() }, { quoted: m })
+      } else {
+        conn.reply(m.chat, text.trim(), m)
+      }
+    }
   } catch (e) {
     conn.reply(m.chat, theme.error('Maaf, menu sedang error'), m)
     throw e

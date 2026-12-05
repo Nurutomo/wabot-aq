@@ -44,6 +44,9 @@ const DANGEROUS_COMMANDS = new Map([
   ['owner/installdeps.js', new Set(['installscript', 'ins'])],
   ['owner/delplugins.js', null],
   ['owner/gantifile.js', null],
+  // [Audit 2026-12-05] exec.js = eval JavaScript penuh (catch-all, rowner).
+  // Sebelumnya lolos tanpa konfirmasi dua langkah; sekarang wajib C3.
+  ['tools/exec.js', null],
   ['owner/restart.js', null],
   ['owner/resetuserdb.js', null],
 ])

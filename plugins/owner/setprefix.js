@@ -6,7 +6,7 @@ let handler = async (m, { text }) => {
   if (!text) throw `No Prefix detected...`
   if (/\s/.test(text)) throw `Prefix tidak boleh mengandung spasi`
   if (text.length > 32) throw `Prefix terlalu panjang (maks 32 karakter)`
-  global.prefix = new RegExp('^[' + (text || (global.opts && global.opts['prefix']) || '‎xzXZ/i!#$%+£¢€¥^°=¶∆×÷π√✓©®:;?&.\\-').replace(/[|\\{}()[\]^$+*?.\-\^]/g, '\\$&') + ']')
+  global.prefix = new RegExp('^[' + (text || (global.opts && global.opts['prefix']) || 'xzXZ/i!#$%+£¢€¥^°=¶∆×÷π√✓©®:;?&.\\-').replace(/[|\\{}()[\]^$+*?.\-\^]/g, '\\$&') + ']')
   await m.reply(`Prefix telah ditukar ke *${text}*`)
 }
 handler.help = ['setprefix [prefix]']

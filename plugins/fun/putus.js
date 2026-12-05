@@ -7,8 +7,9 @@ const { wrapRichbot } = require('../../lib/richbot-wrap.js')
 
 const { getDatabase } = require('../../lib/xorizn/xorizn-database.js');
 const pluginConfig = {
-    name: 'putus',
-    alias: ['breakup', 'cerai', 'brkp'],
+    // [Audit bentrok 2026-12-04] 'putus' dipakai plugins/fun/fun-putus.js (global.db).
+    name: 'breakup',
+    alias: ['cerai', 'brkp'],
     category: 'fun',
     description: 'Memutuskan hubungan dengan pasangan',
     usage: '.putus',

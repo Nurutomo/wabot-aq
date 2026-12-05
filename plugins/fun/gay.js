@@ -3,7 +3,9 @@
 const { wrapRichbot } = require('../../lib/richbot-wrap.js')
 const config = require('../../lib/xorizn/nimbus-config.js');
 const pluginConfig = {
-    name: 'howgay',
+    // [Audit bentrok 2026-12-04] 'howgay' milik plugins/random/how.js (keluarga how*)
+    // dan 'gay' milik plugins/tools/gay.js (gambar kanvas).
+    name: 'gaygrup',
     alias: [],
     category: 'fun',
     description: 'Menunjuk member paling gay di grup',

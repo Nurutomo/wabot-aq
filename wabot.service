@@ -1,0 +1,16 @@
+[Unit]
+Description=WABot WhatsApp Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/wabot
+ExecStart=/usr/bin/node /root/wabot/index.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+Environment=NODE_OPTIONS=--max-http-header-size=65536
+
+[Install]
+WantedBy=multi-user.target

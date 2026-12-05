@@ -19,7 +19,8 @@ let bank = global.db.data.users[m.sender].bank += 1000000
 }
 handler.help = ['kill']
 handler.tags = ['rpg']
-handler.command = /^(kill)/i
+// [Audit bentrok 2026-12-04] dijangkarkan: 'kill' tanpa jangkar menelan .killalljadibots.
+handler.command = /^(kill)$/i
 handler.owner = false
 handler.mods = false
 handler.premium = false

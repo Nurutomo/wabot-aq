@@ -1,3 +1,10 @@
+// plugins/tools/calc.js
+// Kalkulator — evaluasi via lib/arithmetic.js (parser aman).
+// SEBELUMNYA pakai `new Function('return ' + val)` (= eval): berisiko RCE
+// kalau sanitasi lolos. Parser baru hanya mengerti matematika murni dan
+// tidak pernah mengeksekusi kode.
+const { evaluate } = require('../../lib/arithmetic.js')
+
 let handler = async (m, { conn, text }) => {
   let id = m.chat
   conn.math = conn.math ? conn.math : {}
@@ -10,23 +17,17 @@ let handler = async (m, { conn, text }) => {
     .replace(/[^0-9\-\/+*×÷πEe()piPI/]/g, '')
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
-    .replace(/π|pi/gi, 'Math.PI')
-    .replace(/e/gi, 'Math.E')
     .replace(/\/+/g, '/')
     .replace(/\++/g, '+')
     .replace(/-+/g, '-')
   let format = val
-    .replace(/Math\.PI/g, 'π')
-    .replace(/Math\.E/g, 'e')
+    .replace(/\*/g, '×')
     .replace(/\//g, '÷')
-    .replace(/\*×/g, '×')
   try {
-    console.log(val)
-    let result = (new Function('return ' + val))()
-    if (!result) throw result
+    let result = evaluate(val)
+    if (typeof result !== 'number' || !isFinite(result)) throw new Error('hasil tidak valid')
     m.reply(`*${format}* = _${result}_`)
   } catch (e) {
-    if (e == undefined) throw 'Isinya?'
     throw 'Format salah, hanya 0-9 dan Simbol -, +, *, /, ×, ÷, π, e, (, ) yang disupport'
   }
 }
