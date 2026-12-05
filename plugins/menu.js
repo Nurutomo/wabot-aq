@@ -85,13 +85,51 @@ ${'```%npmdesc```'}
 `,
 }
 
+function helpToken(help) {
+  return String(help == null ? '' : help).trim().split(/\s+/)[0].replace(/^[.!#/]+/, '').toLowerCase()
+}
+
+function commandAccepts(command, cmd) {
+  if (command instanceof RegExp) {
+    command.lastIndex = 0
+    return command.test(cmd)
+  }
+  if (Array.isArray(command)) return command.some(c => commandAccepts(c, cmd))
+  if (typeof command === 'string') return command.toLowerCase() === cmd
+  return false
+}
+
+// Hanya tampilkan baris help yang perintahnya benar-benar diterima plugin itu.
+// Tanpa ini menu menjanjikan perintah yang akan ditolak handler (69 entri pada
+// audit 2026-12-05, mis. .tembak, .gay, .slot, .ephoto).
+function helpIsReachable(menu, help) {
+  if (menu.customPrefix) return true
+  const tok = helpToken(help)
+  if (!tok || !menu.command) return true
+  return commandAccepts(menu.command, tok)
+}
+
+// Buang baris help dengan perintah yang sama (mis. tth punya 7 varian) supaya
+// menu tidak menampilkan perintah yang sama berkali-kali.
+function uniqueHelpLines(h) {
+  const seen = new Set()
+  const out = []
+  for (const x of (Array.isArray(h) ? h : [h])) {
+    if (x === undefined || x === null) continue
+    const key = helpToken(x) || String(x)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(x)
+  }
+  return out
+}
+
 // Kategori yang benar-benar punya command (tag kosong dilewati), urut abjad,
 // beserta jumlah baris command yang akan dirender di tiap kategori.
 function helpLineCount(menu) {
   const h = menu.help
   if (!h) return 0
-  if (Array.isArray(h)) return h.filter(x => x !== undefined && x !== null).length
-  return 1
+  return uniqueHelpLines(h).length
 }
 function visibleCategories(help) {
   const counts = new Map()
@@ -113,7 +151,12 @@ function visibleCategories(help) {
 // Prefix ganda dicegah: help yang sudah berawalan titik dibersihkan dulu.
 function renderCommandLines(menus, body) {
   return menus.map(menu => {
-    return menu.help.map(help => {
+    const lines = uniqueHelpLines(menu.help)
+    if (menu.command) {
+      const reachable = lines.filter(h => helpIsReachable(menu, h))
+      if (reachable.length) lines.length = 0, lines.push(...reachable)
+    }
+    return lines.map(help => {
       return body.replace(/%cmd/g, menu.prefix ? help : '%p' + String(help).replace(/^\.+/, ''))
         .replace(/%islimit/g, menu.limit ? '(Limit)' : '')
         .replace(/%isPremium/g, menu.premium ? '(Premium)' : '')
@@ -178,7 +221,7 @@ function renderAll({ before, header, body, footer, after, help }) {
     ...Object.keys(tags).map(tag => {
       return header.replace(/%category/g, tags[tag]) + '\n' + [
         ...help.filter(menu => menu.tags && menu.tags.includes(tag) && menu.help).map(menu => {
-          return menu.help.map(help => {
+          return uniqueHelpLines(menu.help).map(help => {
             return body.replace(/%cmd/g, menu.prefix ? help : '%p' + String(help).replace(/^\.+/, ''))
               .replace(/%islimit/g, menu.limit ? '(Limit)' : '')
               .replace(/%isPremium/g, menu.premium ? '(Premium)' : '')
@@ -241,6 +284,8 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
         // Premium/premium) sebelum dirender, supaya tiap kategori muncul sekali.
         tags: (Array.isArray(plugin.tags) ? plugin.tags : [plugin.tags]).map(canonicalTag),
         prefix: 'customPrefix' in plugin,
+        command: plugin.command,
+        customPrefix: 'customPrefix' in plugin,
         limit: plugin.limit,
         premium: plugin.premium,
         enabled: !plugin.disabled,
@@ -301,7 +346,8 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
     // (kaneki-shibo.jpg). Caption berisi indeks LENGKAP, supaya tidak
     // ada info hilang kalau gambar gagal. Gagal apa pun (file hilang,
     // sendMessage tidak ada / throw) -> jatuh ke reply teks biasa.
-    const isIndex = !q
+    const parts = text.trim().length > 45000 ? splitText(text.trim(), 45000) : [text.trim()]
+    const isIndex = !q && parts.length === 1
     let sentAsImage = false
     if (isIndex && typeof conn.menu !== 'string' && typeof conn.sendMessage === 'function') {
       try {
@@ -331,10 +377,13 @@ let handler = async (m, { conn, usedPrefix: _p, args }) => {
       }
     }
     if (!sentAsImage) {
-      if (typeof conn.sendMessage === 'function') {
-        await conn.sendMessage(m.chat, { text: text.trim() }, { quoted: m })
-      } else {
-        conn.reply(m.chat, text.trim(), m)
+      for (let i = 0; i < parts.length; i++) {
+        const chunk = parts.length > 1 ? `(${i + 1}/${parts.length})\n` + parts[i] : parts[i]
+        if (typeof conn.sendMessage === 'function') {
+          await conn.sendMessage(m.chat, { text: chunk }, { quoted: i === 0 ? m : undefined })
+        } else {
+          conn.reply(m.chat, chunk, i === 0 ? m : undefined)
+        }
       }
     }
   } catch (e) {
@@ -361,6 +410,23 @@ module.exports = handler
 
 const more = String.fromCharCode(8206)
 const readMore = more.repeat(4001)
+
+// Pecah teks panjang (mis. `.menu all`) menjadi beberapa pesan <= max karakter
+// supaya tidak melewati batas pesan WhatsApp (65.536 byte).
+function splitText(text, max = 45000) {
+  const lines = String(text).split('\n')
+  const parts = []
+  let cur = ''
+  for (const line of lines) {
+    if (cur && cur.length + line.length + 1 > max) {
+      parts.push(cur)
+      cur = ''
+    }
+    cur += (cur ? '\n' : '') + line
+  }
+  if (cur) parts.push(cur)
+  return parts
+}
 
 function clockString(ms) {
   let h = isNaN(ms) ? '--' : Math.floor(ms / 3600000)
