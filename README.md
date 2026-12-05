@@ -432,11 +432,18 @@ Dirilis di bawah **GNU GPL-3.0** — lihat [LICENSE](LICENSE). Kode dari repo su
 (MIT/ISC/GPL) tetap memakai lisensinya masing-masing; atribusi tercatat di
 `AGENTS.md` dan laporan adaptasi.
 
-| | |
-|---|---|
-| Pemelihara fork | [Azaelve](https://github.com/Azaelve) |
-| Penulis asli | [Nurutomo](https://github.com/Nurutomo) |
-| Kontributor | [Ariffb](https://github.com/ariffb25), [Ftwrr](https://github.com/Ftwrr) |
+[![Azaelve](https://github.com/Azaelve.png?size=100)](https://github.com/Azaelve) | [![Nurutomo](https://github.com/Nurutomo.png?size=100)](https://github.com/Nurutomo) | [![Ariffb](https://github.com/ariffb25.png?size=100)](https://github.com/ariffb25) | [![Ftwrr](https://github.com/Ftwrr.png?size=100)](https://github.com/Ftwrr)
+:---:|:---:|:---:|:---:
+**[Azaelve](https://github.com/Azaelve)** | **[Nurutomo](https://github.com/Nurutomo)** | **[Ariffb](https://github.com/ariffb25)** | **[Ftwrr](https://github.com/Ftwrr)**
+Pemelihara fork ini | Penulis asli (upstream) | Kontributor aktif | Kontributor aktif
+
+- **Fork & pemeliharaan:** [Azaelve](https://github.com/Azaelve) — [Azaelve/wabot-aq](https://github.com/Azaelve/wabot-aq)
+- **Kode asli:** [Nurutomo](https://github.com/Nurutomo) — [Nurutomo/wabot-aq](https://github.com/Nurutomo/wabot-aq)
+- **Kontributor:** [Ariffb](https://github.com/ariffb25), [Ftwrr](https://github.com/Ftwrr)
+- **Pustaka inti:** [Baileys](https://github.com/WhiskeySockets/Baileys) (WhatsApp Web), lowdb, sharp
+- **API lokal & scraper di fork ini:** dibangun ulang sebagai pengganti host pihak
+  ketiga yang sudah mati (XTEAM, Zahir, Zeks, LeysCoder, Nurutomo API) — sekarang
+  berjalan sendiri di `lib/api/`
 
 Fork ini melanjutkan proyek yang berhenti dirawat sejak 27 Juni 2021. Pertanyaan,
 laporan bug, dan saran fitur dipersilakan lewat issue template di repo.
