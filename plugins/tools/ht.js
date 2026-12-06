@@ -26,6 +26,9 @@ let _font = path.join(src, 'font')
 let aesthetic = path.join(src, 'Aesthetic')
 function ht(text = '') {
   return new Promise((resolve, reject) => {
+    // Folder output belum tentu ada (clone baru / setelah dibersihkan);
+    // tanpa ini ffmpeg gagal dengan "Input/output error".
+    try { fs.mkdirSync(tmp, { recursive: true }) } catch (e) { return reject(e) }
     let img = path.join(aesthetic, pickRandom(fs.readdirSync(aesthetic)))
     let font = path.join(_font, 'Roboto-Black.ttf')
     let w = 1024
@@ -56,21 +59,29 @@ function ht(text = '') {
       '-i', img,
       '-filter_complex', layers.join(';'),
       '-frames:v', '1',
+      // ffmpeg >= 5 menolak menulis satu gambar tanpa -update 1
+      // ("does not contain an image sequence pattern").
+      '-update', '1',
       o
     ]
-    console.log(layers)
-    console.log('ffmpeg', ...args)
-    spawn('ffmpeg', args)
-    .on('error', reject)
-    .on('close', () => {
+    let errOut = ''
+    const proc = spawn('ffmpeg', args)
+    proc.stderr.on('data', d => { if (errOut.length < 2000) errOut += String(d) })
+    proc.on('error', reject)
+    proc.on('close', (code) => {
+      if (code !== 0) {
+        try { fs.unlinkSync(o) } catch {}
+        const pesan = errOut.split('\n').filter(Boolean).slice(-3).join(' | ')
+        return reject(new Error('ffmpeg gagal (kode ' + code + '): ' + (pesan || 'tanpa pesan')))
+      }
       try {
         resolve(fs.readFileSync(o))
-        fs.unlinkSync(o)
       } catch (e) {
         reject(e)
+      } finally {
+        try { fs.unlinkSync(o) } catch {}
       }
     })
-    //.stderr.on('data', a => console.log(a+''))
   })
 }
 
