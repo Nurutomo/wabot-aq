@@ -29,6 +29,9 @@ jobs:
     # (baris `npm i` dikomentari) sehingga require('express')/node-fetch gagal
     # di runner bersih. package-lock.json kini di-track supaya `npm ci`
     # reproducible.
+    # [Fix 2026-12-07] sticker() butuh ffmpeg (tes jaky-binary gagal di CI tanpa ini).
+    - name: Pasang ffmpeg (untuk tes sticker)
+      run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
     - run: npm ci
     - run: npm test
 
