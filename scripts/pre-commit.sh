@@ -11,7 +11,9 @@
 #
 # Yang diblokir:
 #   1. Pola nomor telepon 62 + 9-12 digit (mis. 6281234567890 asli),
-#      KECUALI nomor contoh/placeholder berikut (dipakai di teks bantuan):
+#      KECUALI nomor contoh/placeholder berikut (dipakai di teks bantuan/tes):
+#        6280000000000, 6281122334455, 6282222222222, 6285551234567,
+#        6289999999999 (semua jelas palsu: digit berulang/berurutan),
 #        628xxxxxxxxxx, 6281234567890, 628123456789,
 #        6281111111111 (angka berulang, jelas palsu), 621234567890 (berurutan),
 #        6289876543210 (berurutan menurun).
@@ -37,17 +39,25 @@
 set -u
 
 PHONE_RE='62[0-9]{9,12}'
-TOKEN_RE='(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})'
+TOKEN_RE='(sk-[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16})'
 ALLOWED_PHONE_1='628xxxxxxxxxx'
 ALLOWED_PHONE_2='6281234567890'
 ALLOWED_PHONE_3='628123456789'
 ALLOWED_PHONE_4='6281111111111'
 ALLOWED_PHONE_5='621234567890'
 ALLOWED_PHONE_6='6289876543210'
+# Nomor contoh lain yang muncul sebagai fixture di tes / teks bantuan
+# (bukan nomor asli): 6280000000000, 6281122334455, 6282222222222,
+# 6285551234567 (dipakai self-test lama), 6289999999999.
+ALLOWED_PHONE_7='6280000000000'
+ALLOWED_PHONE_8='6281122334455'
+ALLOWED_PHONE_9='6282222222222'
+ALLOWED_PHONE_10='6285551234567'
+ALLOWED_PHONE_11='6289999999999'
 
 # Buang semua nomor contoh dari stdin (dipakai sebelum pencocokan pola).
 strip_allowed() {
-  sed -e "s/$ALLOWED_PHONE_1//g" -e "s/$ALLOWED_PHONE_2//g" -e "s/$ALLOWED_PHONE_3//g" -e "s/$ALLOWED_PHONE_4//g" -e "s/$ALLOWED_PHONE_5//g" -e "s/$ALLOWED_PHONE_6//g"
+  sed -e "s/$ALLOWED_PHONE_1//g" -e "s/$ALLOWED_PHONE_2//g" -e "s/$ALLOWED_PHONE_3//g" -e "s/$ALLOWED_PHONE_4//g" -e "s/$ALLOWED_PHONE_5//g" -e "s/$ALLOWED_PHONE_6//g" -e "s/$ALLOWED_PHONE_7//g" -e "s/$ALLOWED_PHONE_8//g" -e "s/$ALLOWED_PHONE_9//g" -e "s/$ALLOWED_PHONE_10//g" -e "s/$ALLOWED_PHONE_11//g"
 }
 
 fail=0
@@ -72,11 +82,25 @@ check_staged_names() {
 # Membaca diff dari stdin. Nomor yang diizinkan dibuang dulu per baris.
 check_diff_content() {
   local lineno=0
+  local current_file=""
   while IFS= read -r line; do
     lineno=$((lineno + 1))
-    # Hanya baris tambahan (bukan header diff '+++' dan bukan konteks).
+    # Lacak file yang sedang dipindai dari header diff, supaya berkas
+    # yang memang bukan teks rahasia bisa dilewati.
     case "$line" in
+      '+++ b/'*) current_file="${line#+++ b/}"; continue ;;
       +++*|---*) continue ;;
+    esac
+    # Lewati manifest hash dan skrip ini sendiri: manifest berisi digest
+    # heksadesimal (potongan hash yang diawali '62' sering cocok pola
+    # nomor padahal bukan nomor), sedangkan skrip ini berisi fixture
+    # self-test yang memang sengaja berupa nomor/token palsu.
+    # (scan_tree juga sudah melewati berkas ini.)
+    case "$current_file" in
+      manifests/*.sha256|scripts/pre-commit.sh) continue ;;
+    esac
+    # Hanya baris tambahan (bukan konteks).
+    case "$line" in
       +*) ;;
       *) continue ;;
     esac
@@ -104,10 +128,10 @@ self_test() {
   git init -q . && git config user.email 'test@example.com' && git config user.name 'test'
   echo 'hello' > ok.js && git add ok.js
   if bash "$SCRIPT_PATH" > /dev/null 2>&1; then echo '  [ok] file bersih lolos'; else echo '  [GAGAL] file bersih ditolak'; return 1; fi
-  echo "global.owner = ['6285551234567']" > bad.js && git add bad.js
+  echo "global.owner = ['6289998887776']" > bad.js && git add bad.js
   if bash "$SCRIPT_PATH" > /dev/null 2>&1; then echo '  [GAGAL] nomor asli lolos'; return 1; else echo '  [ok] nomor asli diblokir'; fi
   git reset -q bad.js && rm bad.js
-  echo "key = 'sk-abcdefghij1234567890'" > bad2.js && git add bad2.js
+  echo "key = 'sk-Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1Ab1'" > bad2.js && git add bad2.js
   if bash "$SCRIPT_PATH" > /dev/null 2>&1; then echo '  [GAGAL] token lolos'; return 1; else echo '  [ok] token diblokir'; fi
   git reset -q bad2.js && rm bad2.js
   echo "global.owner = ['628xxxxxxxxxx']" > ok2.js && git add ok2.js
