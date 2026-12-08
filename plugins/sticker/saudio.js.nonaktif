@@ -1,0 +1,130 @@
+const fs = require('fs')
+const path = require('path')
+const { MessageType } = require('../../lib/wa/message-type')
+// PENTING: panggil sebagai metode (stickerLib.sticker(...)), BUKAN destructuring.
+// sticker() di lib/sticker.js memakai `this.support`, jadi pemanggilan bebas
+// gagal dengan "Cannot read properties of undefined (reading 'ffmpeg')".
+const stickerLib = require('../../lib/sticker')
+const {
+  classifySaudioMedia,
+  planStickerAudio,
+  createAudioConfig,
+  checkDuration,
+  checkSize,
+} = require('../../lib/sticker-audio')
+const {
+  createSoundSticker,
+  sendSoundSticker,
+} = require('../../lib/stickerSound')
+
+// Batas stiker bersuara (lihat lib/sticker-audio.js): maks 10 detik, 30 MiB.
+// Berlaku untuk video maupun voice note/audio. Video lebih dari 10 detik
+// DITOLAK dengan pesan batas (audio engine juga memotong di 10 detik, jadi
+// stiker animasi yang lebih panjang akan kehilangan suara di bagian akhir).
+const audioLimits = createAudioConfig({
+  maxSeconds: process.env.STICKER_AUDIO_MAX_SECONDS,
+  maxBytes: process.env.STICKER_AUDIO_MAX_BYTES,
+})
+
+// Stiker penanda yang dipakai hanya untuk jalur voice note/audio.
+const audioCover = () => fs.readFileSync(path.join(__dirname, '../../src/sticker-audio.jpg'))
+
+let handler = async (m, { conn, usedPrefix, command }) => {
+  // Sumber media: pesan yang dibalas bila ada, kalau tidak pesan itu sendiri.
+  // Ini yang membuat video dengan caption `.saudio` jalan: pesan itu sendiri
+  // adalah videoMessage, jadi q = m dan media = m.msg (video).
+  // Sebelumnya plugin hanya menerima audio, jadi video caption ditolak.
+  let q = m.quoted ? m.quoted : m
+  let media = q.msg || q
+  let kind = classifySaudioMedia(media)
+
+  if (!kind) {
+    throw `balas video, voice note, atau audio dengan caption *${usedPrefix + command}*`
+  }
+
+  let durasi = checkDuration(Number(media.seconds || 0), audioLimits.maxSeconds)
+  if (!durasi.ok) return m.reply(durasi.message)
+
+  let buffer = await q.download()
+  if (!buffer) throw `balas video, voice note, atau audio dengan caption *${usedPrefix + command}*`
+
+  let ukuran = checkSize(buffer.length, audioLimits.maxBytes)
+  if (!ukuran.ok) return m.reply(ukuran.message)
+
+  let rawSock = (conn && conn.sock) || conn
+
+  // --- Jalur video: visual stiker DARI VIDEO itu sendiri ---
+  // createSoundSticker dipanggil TANPA soundBuffer, jadi engine mengekstrak
+  // trek audio dari video itu sendiri (hasAudioStream + extractAudioFromMedia)
+  // dan membuat visual WebP animasi dari buffer video lewat sticker().
+  if (kind === 'video') {
+    try {
+      let sound = await createSoundSticker(buffer, {
+        packname: global.packname,
+        author: global.author,
+        maxDuration: audioLimits.maxSeconds,
+      })
+      if (sound.hasSound && sound.audio && rawSock && typeof rawSock.relayMessage === 'function') {
+        await sendSoundSticker(rawSock, m.chat, {
+          sticker: sound.sticker,
+          audio: sound.audio,
+          duration: sound.duration,
+        }, { quoted: m })
+        return
+      }
+      // Video tanpa trek audio (atau socket mentah tidak tersedia): tetap
+      // kirim stiker animasi DARI VIDEO, tanpa suara. Jangan pakai cover
+      // mikrofon — yang diminta Muhammad adalah stiker dari video itu.
+      if (sound.sticker) {
+        await conn.sendMessage(m.chat, sound.sticker, MessageType.sticker, { quoted: m })
+        if (!sound.hasSound) await m.reply('Video ini tidak punya trek audio, jadi stikernya dikirim tanpa suara.')
+        return
+      }
+      console.warn('[saudio] engine video tidak menghasilkan stiker, pakai sticker() langsung')
+    } catch (e) {
+      console.warn('[saudio] engine stiker video gagal, pakai sticker() langsung:', e && e.message)
+    }
+    // Fallback video: stiker animasi langsung dari buffer video.
+    let stiker = await stickerLib.sticker(buffer, false, global.packname, global.author)
+    await conn.sendMessage(m.chat, stiker, MessageType.sticker, { quoted: m })
+    return
+  }
+
+  // --- Jalur voice note/audio (tidak berubah) ---
+  let audio = buffer
+
+  // Jalur utama: stiker bersuara asli (audio Opus tertanam di field 26
+  // StickerMessage) via engine lib/stickerSound.js.
+  try {
+    let sound = await createSoundSticker(audioCover(), {
+      soundBuffer: audio,
+      packname: global.packname,
+      author: global.author,
+      maxDuration: audioLimits.maxSeconds,
+    })
+    if (sound.hasSound && sound.audio && rawSock && typeof rawSock.relayMessage === 'function') {
+      await sendSoundSticker(rawSock, m.chat, {
+        sticker: sound.sticker,
+        audio: sound.audio,
+        duration: sound.duration,
+      }, { quoted: m })
+      return
+    }
+    if (sound.hasSound && sound.audio) console.warn('[saudio] socket mentah tidak tersedia, pakai fallback stiker + audio')
+    else console.warn('[saudio] engine tidak menghasilkan audio, pakai fallback stiker + audio')
+  } catch (e) {
+    console.warn('[saudio] engine stiker bersuara gagal, pakai fallback stiker + audio:', e && e.message)
+  }
+
+  // Fallback (Patch 2): stiker penanda + audio asli sebagai voice note.
+  let stiker = await stickerLib.sticker(audioCover(), false, global.packname, global.author)
+  for (let step of planStickerAudio({ sticker: stiker, audio, media })) {
+    if (step.kind === 'sticker') await conn.sendMessage(m.chat, step.content, MessageType.sticker, { quoted: m })
+    else await conn.sendMessage(m.chat, step.content, MessageType.audio, { ...step.options, quoted: m })
+  }
+}
+handler.help = ['saudio (video caption | reply video/voice note/audio)']
+handler.tags = ['sticker']
+handler.command = /^saudio$/i
+
+module.exports = handler

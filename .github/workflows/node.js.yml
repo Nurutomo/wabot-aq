@@ -5,9 +5,9 @@ name: Node.js CI
 
 on:
   push:
-    branches: [ master ]
+    branches: [ Azl, master ]
   pull_request:
-    branches: [ master ]
+    branches: [ Azl, master ]
 
 jobs:
   build:
@@ -16,15 +16,47 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [12.x, 13.x, 14.x, 15.x]
+        node-version: [20.x, 22.x]
         # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v2
+      uses: actions/setup-node@v4
       with:
         node-version: ${{ matrix.node-version }}
-    # Because we are only check SyntaxError
-    # - run: npm i
+    # [Audit 2026-12-05] Sebelumnya tes dijalankan tanpa instalasi dependency
+    # (baris `npm i` dikomentari) sehingga require('express')/node-fetch gagal
+    # di runner bersih. package-lock.json kini di-track supaya `npm ci`
+    # reproducible.
+    # [Fix 2026-12-07] sticker() butuh ffmpeg (tes jaky-binary gagal di CI tanpa ini).
+    - name: Pasang ffmpeg (untuk tes sticker)
+      run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+    - run: npm ci
     - run: npm test
+
+  secret-scan:
+    # Fitur C8: pindai rahasia di DIFF push/PR + audit dependensi.
+    # Tidak mengubah job build di atas. Script yang sama dipakai sebagai
+    # pre-commit hook lokal (scripts/pre-commit.sh). Diff saja yang
+    # dipindai (bukan seluruh tree) supaya temuan lama di histori —
+    # contoh nomor penulis upstream — tidak menggagalkan CI.
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Pindai nomor/token di perubahan (diff)
+      run: |
+        if [ "${{ github.event_name }}" = "pull_request" ]; then
+          BASE="${{ github.event.pull_request.base.sha }}"
+        else
+          BASE="${{ github.event.before }}"
+        fi
+        if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+          BASE="$(git rev-list --max-parents=0 HEAD)"
+        fi
+        bash scripts/pre-commit.sh --scan-diff "$BASE" HEAD
+    - name: Audit dependensi (lapor saja, tidak menggagalkan build)
+      continue-on-error: true
+      run: npm audit --omit=dev

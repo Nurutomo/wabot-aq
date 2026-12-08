@@ -1,36 +1,57 @@
 ---
-name: Bug report
-about: Create a report to help us improve
-title: ''
-labels: ''
+name: Laporan bug
+about: Laporkan bug — hanya untuk versi terbaru bot
+title: '[BUG] '
+labels: bug
 assignees: ''
-
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+> ⚠️ **Baca dulu:** hanya **versi terbaru** bot yang didukung. Kalau
+> versimu sudah ketinggalan, update dulu (`git pull`, lalu `npm install`,
+> lalu restart bot) dan coba lagi. Kalau bug tetap ada di versi terbaru,
+> isi template ini sampai lengkap — laporan yang tidak lengkap akan
+> ditutup atau diminta melengkapi dulu.
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. Scroll down to '....'
-4. See error
+## Versi bot (wajib)
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+<!-- Lihat di package.json ("version") atau di pesan laporan startup. -->
+- Versi bot: <!-- contoh: 2.7.0 -->
+- Commit (kalau pakai git): <!-- contoh: e122a60 -->
 
-**Screenshots**
-If applicable, add screenshots to help explain your problem.
+## Versi Node.js (wajib)
 
-**Desktop (please complete the following information):**
- - Browser [e.g. chrome, safari]
- - Version [e.g. 22]
+<!-- Jalankan: node --version -->
+- Node: <!-- contoh: v22.14.0 -->
 
-**Smartphone (please complete the following information):**
- - Device: [e.g. iPhone6]
- - OS: [e.g. iOS8.1]
- - Version [e.g. 22]
+## Cara mengulang bug (wajib)
 
-**Additional context**
-Add any other context about the problem here.
+<!-- Langkah-langkah bernomor yang pasti memicu bug, mulai dari bot yang
+baru nyala. Tulis perintah yang diketik dan di chat apa (pribadi/grup). -->
+1.
+2.
+3.
+
+## Yang terjadi
+
+<!-- Apa yang terjadi: pesan error, bot diam, bot crash, dsb. -->
+
+## Yang seharusnya terjadi
+
+<!-- Apa yang kamu harapkan terjadi. -->
+
+## Log yang sudah dibersihkan (wajib kalau ada error)
+
+<!-- Tempel log terminal / pesan error di bawah ini.
+⚠️ BERSIHKAN DULU sebelum menempel: hapus nomor telepon, JID
+(contoh: 628xxxxxxxxxx@s.whatsapp.net), token, API key, password,
+dan path folder pribadimu. JANGAN menempel log mentah apa adanya.
+Contoh yang SUDAH dibersihkan: "Error: gagal kirim ke 628xxxxxxxxxx". -->
+
+```
+(paste log yang sudah dibersihkan di sini)
+```
+
+## Checklist
+
+- [ ] Saya sudah update ke versi terbaru sebelum melapor.
+- [ ] Saya sudah menghapus nomor telepon, JID, token, API key, password, dan path folder dari log di atas.

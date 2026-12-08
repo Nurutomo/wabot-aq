@@ -1,0 +1,40 @@
+// [Migrasi xorizn 2026-11-30] ESM -> CJS; src/engine/pulse/plugins/ephoto/glitchtext.js -> plugins/maker/glitchtext.js.
+// Format sumber: handler.command; wrapper richbot (lib/richbot-wrap.js) bila pluginConfig.
+// [Stage 13 Batch E 2026-11-29] Adaptasi ke wabot-aq (lihat implementation-stage13-batchE.md).
+// - sock (tak ada di ctx) -> conn; react 2-arg (teks kosong di LegacyClient) -> m.react?.().
+// - global.namaBot (tak ada) -> wabot-aq; reply di-shim ke m.reply.
+const { ephoto } = require('../../lib/xorizn/ephoto.js');
+
+const handler = async (m, { conn, text, command, usedPrefix }) => {
+	const reply = (...a) => m.reply(...a)
+	if (!text) return reply(`Masukkan teks!\nContoh: *${usedPrefix}${command}* xorizn`);
+
+	await m.react?.('⏳');
+
+	try {
+		const { buffer } = await ephoto('https://en.ephoto360.com/create-digital-glitch-text-effects-online-767.html', text);
+
+		const caption = `✅ *GLITCHTEXT Text*\n` +
+			`📝 *Teks:* ${text}\n\n` +
+			`© wabot-aq`;
+
+		await conn.sendMessage(m.chat, {
+			image: buffer,
+			caption: caption
+		}, { quoted: m });
+
+		await m.react?.('✨');
+
+	} catch (e) {
+		console.error('[EPHOTO:glitchtext]', e?.message || e);
+		await m.react?.('❌');
+		reply(`Gagal generate *glitchtext*.\nReason: ${e?.message || 'Error occurred'}`);
+	}
+};
+
+handler.help = ['glitchtext <teks>'];
+handler.tags = ['maker', 'ephoto'];
+handler.command = ['glitchtext', 'gli'];
+handler.limit = true
+
+module.exports = handler;

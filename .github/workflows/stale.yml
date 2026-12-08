@@ -13,9 +13,8 @@ jobs:
       pull-requests: write
 
     steps:
-    - uses: actions/stale@v3
+    - uses: actions/stale@v9
       with:
-        repo-token: ${{ secrets.GITHUB_TOKEN }}
         stale-issue-message: 'stale issue'
         stale-pr-message: 'stale pull request'
         stale-issue-label: 'no-issue-activity'

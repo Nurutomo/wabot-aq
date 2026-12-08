@@ -1,0 +1,17 @@
+/**
+ * tebakjkt — adaptasi dari HITOSHIMD-V4 plugins/game/tebakjkt.js (Kureza MD, GPL-3.0).
+ * Mesin soal: ./_hitoshi-engine.js. Soal dari API https://api.siputzx.my.id/api/games/tebakjkt (terverifikasi hidup 2026-11-28).
+ * Jawaban ditangani hitoshi-game-answer.js (.jawab / balas pesan soal / .nyerah).
+ */
+'use strict'
+
+const { startGame } = require('./_hitoshi-engine')
+
+let handler = async (m, { conn, usedPrefix }) => {
+  await startGame('tebakjkt', conn, m, usedPrefix)
+}
+handler.help = ['tebakjkt']
+handler.tags = ['game']
+handler.command = /^tebakjkt$|^tet$/i
+
+module.exports = handler
