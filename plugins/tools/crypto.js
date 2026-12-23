@@ -6,7 +6,7 @@ const axios = require('axios')
 
 const ALIAS = {
   btc: 'bitcoin', eth: 'ethereum', bnb: 'binancecoin', sol: 'solana', xrp: 'ripple', ada: 'cardano',
-  doge: 'dogecoin', usdt: 'tether', ton: 'the-open-network', trx: 'tron', dot: 'polkadot', ltc: 'litecoin',
+  doge: 'dogecoin', usdt: 'tether', ton: 'the-open-network', trx: 'tron', dot: 'polkadot', ltc: 'litecoin', xno: 'nano',
   matic: 'matic-network', shib: 'shiba-inu', avax: 'avalanche-2', link: 'chainlink'
 }
 
