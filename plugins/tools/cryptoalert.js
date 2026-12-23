@@ -8,7 +8,7 @@
 // dan bot mengirim notif saat target kena. Implementasi ini ditulis dari nol:
 // harga dari CoinGecko public API (tanpa key), alarm in-memory + polling 60 detik.
 // Alarm hilang kalau bot restart (in-memory, sama seperti timer bot lain).
-const COIN_ALIAS = { btc: 'bitcoin', eth: 'ethereum', sol: 'solana', xrp: 'ripple', doge: 'dogecoin', ada: 'cardano', bnb: 'binancecoin', usdt: 'tether', trx: 'tron', ltc: 'litecoin', link: 'chainlink', dot: 'polkadot', avax: 'avalanche-2', near: 'near', atom: 'cosmos', '0g': '0g', zero: '0g' }
+const COIN_ALIAS = { btc: 'bitcoin', eth: 'ethereum', sol: 'solana', xrp: 'ripple', doge: 'dogecoin', ada: 'cardano', bnb: 'binancecoin', usdt: 'tether', trx: 'tron', ltc: 'litecoin', xno: 'nano', link: 'chainlink', dot: 'polkadot', avax: 'avalanche-2', near: 'near', atom: 'cosmos', '0g': '0g', zero: '0g' }
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
 const alerts = []
 let timer = null

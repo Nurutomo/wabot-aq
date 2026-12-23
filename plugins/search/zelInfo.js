@@ -26,7 +26,7 @@ const config = {
   usage: '.zinfo | .zcrypto <koin> | .zgold | .zsaham <kode> | .zgunung [nama]'
 }
 
-const COINS = { btc: 'bitcoin', eth: 'ethereum', sol: 'solana', xrp: 'ripple', doge: 'dogecoin', ada: 'cardano', bnb: 'binancecoin', usdt: 'tether', trx: 'tron', ltc: 'litecoin', link: 'chainlink', dot: 'polkadot', avax: 'avalanche-2', '0g': '0g', zero: '0g' }
+const COINS = { btc: 'bitcoin', eth: 'ethereum', sol: 'solana', xrp: 'ripple', doge: 'dogecoin', ada: 'cardano', bnb: 'binancecoin', usdt: 'tether', trx: 'tron', ltc: 'litecoin', xno: 'nano', link: 'chainlink', dot: 'polkadot', avax: 'avalanche-2', '0g': '0g', zero: '0g' }
 
 // Daftar gunung api Indonesia (pengetahuan umum; tinggi & lokasi umum).
 const VOLCANOES = [
